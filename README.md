@@ -62,7 +62,7 @@ The preview above is the site's Open Graph image (`src/public/og-image.png`, 120
 
 ## Overview
 
-**PrimeDownloader** is a clean, ad-free media downloader web app. Paste a video link from YouTube, TikTok, Instagram, Facebook, X, or Pinterest — or several at once — pick a quality, and download. No accounts, no ads, no tracking.
+**PrimeDownloader** is a clean, ad-free media downloader web app. Paste a video link from YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee, or DramaBox — or several at once — pick a quality, and download. No accounts, no ads, no tracking.
 
 It runs on Node.js + Express. Non-YouTube links resolve through a
 **parallel race (first success wins)** — the main upstreams start at the
@@ -115,8 +115,15 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 | TikTok | yt-dlp direct | tikwm.com (no-watermark + music) → freeapi.pro |
 | Instagram | VideoDropper → Snapgram (token-gated) → yt-dlp → instapdown.com | freeapi.pro |
 | Facebook | VideoDropper → yt-dlp → savereelsfast.com (**50/day per server IP**) | freeapi.pro |
-| X | VideoDropper → yt-dlp → fxtwitter.com (270p–1080p variants) → vxtwitter | freeapi.pro |
+| X | VideoDropper → x2twitter.com (snapcdn variants + MP3) → yt-dlp → fxtwitter.com (270p–1080p variants) → vxtwitter | freeapi.pro |
 | Pinterest | yt-dlp direct | pin page scrape (720p MP4) → savereelsfast → freeapi.pro |
+| Dailymotion | vidomon.com (`/api/extract/`) → yt-dlp | freeapi.pro |
+| MediaFire | mediafire.com page (direct file link) → yt-dlp | freeapi.pro |
+| Videy | cdn.videy.co direct (Range probe) → yt-dlp | freeapi.pro |
+| Reddit | redvid.io → yt-dlp | freeapi.pro |
+| RedNote | rednote.savevideodown.com → yt-dlp | freeapi.pro |
+| Likee | likeedownloader.com (no-watermark + watermark) → yt-dlp | freeapi.pro |
+| DramaBox | dramabox.com page (`__NEXT_DATA__` video URL) + `POST /api/dramabox-search` | freeapi.pro |
 
 ### Transcript (YouTube only)
 
@@ -446,7 +453,7 @@ Video info, formats, and download links are extracted by yt-dlp on this server, 
 
 ## Legal & Attribution
 
-PrimeDownloader is the user's own project (original Flask + yt-dlp app, merged into this Node codebase on 2026-12-07). It is not affiliated with, endorsed by, or officially connected to YouTube, TikTok, Instagram, Facebook, X, or Pinterest.
+PrimeDownloader is the user's own project (original Flask + yt-dlp app, merged into this Node codebase on 2026-12-07). It is not affiliated with, endorsed by, or officially connected to YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee, or DramaBox.
 
 Users are responsible for downloading only content they have the right to download, and for complying with applicable laws and each platform's terms of service.
 

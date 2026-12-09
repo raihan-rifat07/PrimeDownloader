@@ -21,7 +21,7 @@ function fillThumbnail(data, videoId) {
   };
 }
 const router = express.Router();
-const INVALID_URL_ERROR = 'That does not look like a supported link. Paste a YouTube, TikTok, Instagram, Facebook, X or Pinterest link.';
+const INVALID_URL_ERROR = 'That does not look like a supported link. Paste a YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee or DramaBox link.';
 router.post('/', async (req, res) => {
   const {
     url,

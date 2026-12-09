@@ -15,8 +15,25 @@ const instagram = require('./instagram');
 const facebook = require('./facebook');
 const twitter = require('./twitter');
 const pinterest = require('./pinterest');
+const x2twitter = require('./x2twitter');
+const dailymotion = require('./dailymotion');
+const mediafire = require('./mediafire');
+const videy = require('./videy');
+const reddit = require('./reddit');
+const rednote = require('./rednote');
+const likee = require('./likee');
+const dramabox = require('./dramabox');
 const universal = require('./universal');
-const PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook', 'x', 'pinterest'];
+const PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook', 'x', 'pinterest', 'dailymotion', 'mediafire', 'videy', 'reddit', 'rednote', 'likee', 'dramabox'];
+const NEW_PROVIDERS = {
+  dailymotion,
+  mediafire,
+  videy,
+  reddit,
+  rednote,
+  likee,
+  dramabox
+};
 function detectPlatform(input) {
   if (!input || typeof input !== 'string') return null;
   const s = input.trim();
@@ -89,6 +106,91 @@ function detectPlatform(input) {
     if (m) return {
       platform: 'pinterest',
       id: m[1]
+    };
+    return null;
+  }
+  if (host === 'dailymotion.com') {
+    const m = path.match(/^\/video\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'dailymotion',
+      id: m[1]
+    };
+    return null;
+  }
+  if (host === 'dai.ly') {
+    const m = path.match(/^\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'dailymotion',
+      id: m[1]
+    };
+    return null;
+  }
+  if (host === 'mediafire.com') {
+    const m = path.match(/^\/file\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'mediafire',
+      id: m[1]
+    };
+    return null;
+  }
+  if (host === 'videy.co') {
+    const id = u.searchParams.get('id');
+    if (id && /^[A-Za-z0-9_-]{1,64}$/.test(id)) return {
+      platform: 'videy',
+      id
+    };
+    return null;
+  }
+  if (host === 'reddit.com' || host === 'old.reddit.com' || host === 'np.reddit.com') {
+    const m = path.match(/^\/r\/[^/]+\/comments\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'reddit',
+      id: m[1]
+    };
+    return null;
+  }
+  if (host === 'v.redd.it' || host === 'redd.it') {
+    const m = path.match(/^\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'reddit',
+      id: m[1]
+    };
+    return null;
+  }
+  if (host === 'xiaohongshu.com' || host === 'rednote.com') {
+    const m = path.match(/^\/(?:explore|discovery\/item)\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'rednote',
+      id: m[1]
+    };
+    return null;
+  }
+  if (host === 'xhslink.com') {
+    const m = path.match(/^\/a\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'rednote',
+      id: m[1]
+    };
+    return null;
+  }
+  if (host === 'likee.video' || host === 'l.likee.video' || host === 'likee.com') {
+    const m = path.match(/^\/v\/([A-Za-z0-9]+)/);
+    if (m) return {
+      platform: 'likee',
+      id: m[1]
+    };
+    const m2 = path.match(/^\/@[^/]+\/video\/(\d+)/);
+    if (m2) return {
+      platform: 'likee',
+      id: m2[1]
+    };
+    return null;
+  }
+  if (host === 'dramabox.com') {
+    const m = path.match(/^\/video\/(\d+)_[^/]+\/(\d+)_Episode-(\d+)/);
+    if (m) return {
+      platform: 'dramabox',
+      id: `${m[1]}_${m[2]}_ep${m[3]}`
     };
     return null;
   }
@@ -214,6 +316,21 @@ function upstreamContenders(url, detected, includeYtdlp) {
       run: () => withTimeout(snapgram.resolve(url, detected), config.raceSnapgramTimeoutMs, 'Snapgram')
     });
   }
+  if (detected.platform === 'x') {
+    contenders.push({
+      name: 'x2twitter',
+      tier: 'main',
+      run: () => withTimeout(x2twitter.resolve(url, detected), config.raceNewProviderTimeoutMs, 'X2Twitter')
+    });
+  }
+  const newProvider = NEW_PROVIDERS[detected.platform];
+  if (newProvider) {
+    contenders.push({
+      name: detected.platform,
+      tier: 'main',
+      run: () => withTimeout(newProvider.resolve(url, detected), config.raceNewProviderTimeoutMs, detected.platform)
+    });
+  }
   if (includeYtdlp) {
     contenders.push({
       name: 'ytdlp',
@@ -228,11 +345,13 @@ function upstreamContenders(url, detected, includeYtdlp) {
       }
     });
   }
-  contenders.push({
-    name: 'proxy',
-    tier: 'proxy',
-    run: () => withTimeout(RESOLVERS[detected.platform].resolve(url, detected), config.raceProxyTimeoutMs, 'proxy resolver')
-  });
+  if (RESOLVERS[detected.platform]) {
+    contenders.push({
+      name: 'proxy',
+      tier: 'proxy',
+      run: () => withTimeout(RESOLVERS[detected.platform].resolve(url, detected), config.raceProxyTimeoutMs, 'proxy resolver')
+    });
+  }
   return contenders;
 }
 function youtubeContenders(url, detected, kind) {

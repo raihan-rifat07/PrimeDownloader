@@ -417,6 +417,85 @@ async function main() {
         id: 'x'
       }) === null);
       check('mediadl pickEndpoint maps all 6 platforms (unknown -> null)', mediadlSvc.pickEndpoint('instagram') === 'igdl' && mediadlSvc.pickEndpoint('tiktok') === 'ttdl' && mediadlSvc.pickEndpoint('youtube') === 'youtube' && mediadlSvc.pickEndpoint('facebook') === 'fbdown' && mediadlSvc.pickEndpoint('x') === 'twitter' && mediadlSvc.pickEndpoint('pinterest') === 'pinterest' && mediadlSvc.pickEndpoint('unknown') === null);
+      const platformsSvc = require('../src/services/platforms');
+      const detect = platformsSvc.detectPlatform;
+      check('detectPlatform maps the 7 new platforms', detect('https://www.dailymotion.com/video/xc1kog6').platform === 'dailymotion' && detect('https://dai.ly/xc1kog6').id === 'xc1kog6' && detect('https://www.mediafire.com/file/ads2fazvcay4w0w/x.mp3/').platform === 'mediafire' && detect('https://videy.co/v/?id=OV4XzPZm1').platform === 'videy' && detect('https://www.reddit.com/r/videos/comments/1xzwc5z/').platform === 'reddit' && detect('https://v.redd.it/abc123').id === 'abc123' && detect('https://www.xiaohongshu.com/explore/66b0a1b2000000001f02c345').platform === 'rednote' && detect('https://xhslink.com/a/Kp3XyZ').id === 'Kp3XyZ' && detect('https://l.likee.video/v/mU1AZN').platform === 'likee' && detect('https://likee.video/@name/video/7123456789012345678').id === '7123456789012345678' && detect('https://www.dramabox.com/video/42000034819_Watch-My-Cheating-Sister-Steal-My-Designs/702018044_Episode-1').platform === 'dramabox');
+      const x2Svc = require('../src/services/x2twitter');
+      const fakePayload = Buffer.from(JSON.stringify({
+        filename: 'video_1080p.mp4'
+      })).toString('base64');
+      check('x2twitter decodes the snapcdn token payload', (x2Svc.decodeTokenPayload(`aaa.${fakePayload}.ccc`) || {}).filename === 'video_1080p.mp4' && x2Svc.decodeTokenPayload('not-a-token') === null);
+      const videySvc = require('../src/services/videy');
+      check('videy idFrom + extFor (9-char id ending 2 -> mov, else mp4)', videySvc.idFrom('https://videy.co/v/?id=OV4XzPZm1') === 'OV4XzPZm1' && videySvc.extFor('OV4XzPZm1') === 'mp4' && videySvc.extFor('abcdefg12') === 'mov' && videySvc.idFrom('https://videy.co/v?id=../x') === null);
+      const mediafireSvc = require('../src/services/mediafire');
+      check('mediafire mimeFromUrl maps mp3/zip/unknown', mediafireSvc.mimeFromUrl('https://x/file.mp3') === 'audio/mpeg' && mediafireSvc.mimeFromUrl('https://x/file.zip') === 'application/zip' && mediafireSvc.mimeFromUrl('https://x/file') === 'application/octet-stream');
+      const mfHtml = '<meta property="og:title" content="PS Moz - Meu flow (Rap)[Download]"><meta property="og:image" content="https://i.mediafire.com/x.png"><a id="downloadButton" href="https://download1324.mediafire.com/abc/file.mp3">Download (7.44MB)</a>';
+      const mfOut = mediafireSvc.normalize(mfHtml, 'https://www.mediafire.com/file/ads2fazvcay4w0w/x.mp3', {
+        platform: 'mediafire',
+        id: 'ads2fazvcay4w0w'
+      });
+      check('mediafire normalize reads title + direct link + size', !!mfOut && mfOut.title.includes('PS Moz') && mfOut.formats[0].quality === '7.44MB' && mfOut._direct.file.url.startsWith('https://download1324.mediafire.com/'));
+      const dmSvc = require('../src/services/dailymotion');
+      const dmOut = dmSvc.normalize({
+        title: 'REX - From Cage to K9',
+        thumbnail: 'https://s1.dmcdn.net/v/x',
+        duration: 418,
+        formats: [{
+          quality: '480p',
+          ext: 'mp4',
+          size: 43695630,
+          downloadUrl: '/api/download/?t=abc'
+        }, {
+          quality: '288p',
+          ext: 'mp4',
+          size: 24064260,
+          downloadUrl: '/api/download/?t=def'
+        }]
+      }, {
+        platform: 'dailymotion',
+        id: 'xc1kog6'
+      });
+      check('dailymotion normalize sorts 480p first + prefixes vidomon download URLs', !!dmOut && dmOut.formats.length === 2 && dmOut.formats[0].quality === '480p' && dmOut.formats[0].filesize === 43695630 && dmOut._direct['video-0'].url === 'https://vidomon.com/api/download/?t=abc' && dmOut.durationSeconds === 418);
+      const redditSvc = require('../src/services/reddit');
+      const rdOut = redditSvc.normalize('<div class="response-cinema-title">My clip</div><div class="response-cinema-gallery-item"><img class="thumbnail-image" src="https://i.redd.it/t.jpg"><a href="https://redvid.io/download?token=abc">Video</a></div>', {
+        platform: 'reddit',
+        id: '1xzwc5z'
+      });
+      check('reddit normalize reads title + video download link', !!rdOut && rdOut.title === 'My clip' && rdOut.formats.length === 1 && rdOut.formats[0].ext === 'mp4' && rdOut._direct['video-0'].url.includes('token=abc'));
+      const rednoteSvc = require('../src/services/rednote');
+      const rnVid = rednoteSvc.normalize({
+        success: true,
+        title: 'T',
+        author: 'A',
+        type: 'video',
+        directVideoUrl: 'https://x/v.mp4'
+      }, {
+        platform: 'rednote',
+        id: 'abc'
+      });
+      const rnImg = rednoteSvc.normalize({
+        success: true,
+        title: 'T',
+        type: 'image',
+        directImages: ['https://x/1.jpg', 'https://x/2.jpg']
+      }, {
+        platform: 'rednote',
+        id: 'abc'
+      });
+      check('rednote normalize handles video + photo posts', !!rnVid && rnVid.formats.length === 1 && rnVid.formats[0].ext === 'mp4' && !!rnImg && rnImg.formats.length === 2 && rnImg.formats[0].ext === 'jpg' && rednoteSvc.normalize({
+        success: false,
+        error: 'nope'
+      }, {}) === null);
+      const likeeSvc = require('../src/services/likee');
+      const lkOut = likeeSvc.normalize('<img src="https://x/t.jpg"><a class="without_watermark" href="https://ssscdn.io/nowm.mp4">x</a><a class="with_watermark" href="https://ssscdn.io/wm.mp4">y</a>', {
+        platform: 'likee',
+        id: 'mU1AZN'
+      });
+      check('likee normalize reads no-watermark + watermark links', !!lkOut && lkOut.formats.length === 2 && lkOut._direct.nowm.url.includes('nowm.mp4') && lkOut._direct.wm.url.includes('wm.mp4'));
+      const dramaboxSvc = require('../src/services/dramabox');
+      const dbJson = dramaboxSvc.nextData('<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"bookList":[{"bookId":1,"bookName":"B","bookNameEn":"B","chapterId":2,"totalChapterNum":3,"introduction":"I","coverWap":"c"}]}}}</script>');
+      const dbSearch = dramaboxSvc.searchResults(dbJson, 'love');
+      check('dramabox searchResults builds play_url from bookList', dbSearch.total === 1 && dbSearch.results[0].play_url === 'https://www.dramabox.com/video/1_B/2_Episode-1' && dbSearch.results[0].episodes === 3);
       check('ytinfo parseDuration (PT3M12S=192, PT1H2M3S=3723, PT45S=45, bad=null)', ytinfoSvc.parseDuration('PT3M12S') === 192 && ytinfoSvc.parseDuration('PT1H2M3S') === 3723 && ytinfoSvc.parseDuration('PT45S') === 45 && ytinfoSvc.parseDuration('xx') === null);
       const mwPayload = {
         items: [{
@@ -485,6 +564,71 @@ async function main() {
         mdOutcome = e.status === 502 || e.status === 504 ? 'fail-soft' : `error: ${(e.message || '').slice(0, 50)}`;
       }
       check(`mediadl live ${tag}: resolves or fails soft fast (flaky backend)`, (mdOutcome === 'resolved' || mdOutcome === 'fail-soft') && Date.now() - mdT0 < 25000, `${mdOutcome} in ${((Date.now() - mdT0) / 1000).toFixed(1)}s`);
+    }
+    const liveMediafireSvc = require('../src/services/mediafire');
+    const liveVideySvc = require('../src/services/videy');
+    const liveDmSvc = require('../src/services/dailymotion');
+    const liveX2Svc = require('../src/services/x2twitter');
+    const liveLikeeSvc = require('../src/services/likee');
+    const liveRedditSvc = require('../src/services/reddit');
+    const liveRednoteSvc = require('../src/services/rednote');
+    const liveDramaboxSvc = require('../src/services/dramabox');
+    for (const [tag, svc, epUrl, detected, capMs, blockedRe] of [
+      ['mediafire', liveMediafireSvc, 'https://www.mediafire.com/file/ads2fazvcay4w0w/PS_Moz_-_Meu_flow_%28Rap%29%5BDownload%5D.mp3', {
+        platform: 'mediafire',
+        id: 'ads2fazvcay4w0w'
+      }, 30000, null],
+      ['videy', liveVideySvc, 'https://videy.co/v/?id=OV4XzPZm1', {
+        platform: 'videy',
+        id: 'OV4XzPZm1'
+      }, 30000, null],
+      ['dailymotion', liveDmSvc, 'https://www.dailymotion.com/video/xc1kog6', {
+        platform: 'dailymotion',
+        id: 'xc1kog6'
+      }, 40000, null],
+      ['x2twitter', liveX2Svc, 'https://x.com/ycombinator/status/2127161103008559504', {
+        platform: 'x',
+        id: '2127161103008559504'
+      }, 60000, null],
+      ['likee', liveLikeeSvc, 'https://l.likee.video/v/mU1AZN', {
+        platform: 'likee',
+        id: 'mU1AZN'
+      }, 40000, null],
+      ['reddit', liveRedditSvc, 'https://www.reddit.com/r/videos/comments/1xzwc5z/', {
+        platform: 'reddit',
+        id: '1xzwc5z'
+      }, 30000, /Redvid|Cloudflare|unreachable/i],
+      ['rednote', liveRednoteSvc, 'https://www.xiaohongshu.com/explore/66b0a1b2000000001f02c345', {
+        platform: 'rednote',
+        id: '66b0a1b2000000001f02c345'
+      }, 30000, /could not resolve|unreachable/i],
+      ['dramabox', liveDramaboxSvc, 'https://www.dramabox.com/video/42000034819_Watch-My-Cheating-Sister-Steal-My-Designs/702018044_Episode-1', {
+        platform: 'dramabox',
+        id: '42000034819_702018044_ep1'
+      }, 30000, /blocked from this server/i]
+    ]) {
+      const t0 = Date.now();
+      let outcome = '';
+      try {
+        const out = await svc.resolve(epUrl, detected);
+        outcome = Array.isArray(out.formats) && out.formats.length > 0 && out._direct ? 'resolved' : 'empty';
+      } catch (e) {
+        const msg = e.message || '';
+        outcome = blockedRe && blockedRe.test(msg) ? `blocked: ${msg.slice(0, 50)}` : e.status === 502 || e.status === 504 ? 'fail-soft' : `error: ${msg.slice(0, 50)}`;
+      }
+      const ok = (outcome === 'resolved' || outcome === 'fail-soft' || outcome.startsWith('blocked:')) && Date.now() - t0 < capMs;
+      check(`new provider live ${tag}: resolves or fails fast (blocked upstreams documented)`, ok, `${outcome} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+    }
+    {
+      const t0 = Date.now();
+      let outcome = '';
+      try {
+        const s = await liveDramaboxSvc.search('love');
+        outcome = s && s.total > 0 ? 'resolved' : 'empty';
+      } catch (e) {
+        outcome = /(blocked from this server|unreachable)/i.test(e.message || '') ? `blocked: ${String(e.message).slice(0, 50)}` : `error: ${(e.message || '').slice(0, 50)}`;
+      }
+      check('dramabox search live: resolves or fails fast (blocked from this server)', (outcome === 'resolved' || outcome.startsWith('blocked:')) && Date.now() - t0 < 30000, `${outcome} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
     }
     check('igprogressive.js exists: raw-https sequence + video_versions parser', fs.existsSync(path.join(__dirname, '..', 'src', 'services', 'igprogressive.js')) && fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'igprogressive.js'), 'utf8').includes('video_versions') && fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'igprogressive.js'), 'utf8').includes('node:https'));
     check('ytdlp.js info() does NOT await the reel-page progressive fetch (fast resolve)', ytdlpSrc.includes('fillMissingProgressive') && ytdlpSrc.includes("require('./igprogressive')") && !/await fillMissingProgressive\(normalized, url\)/.test(ytdlpSrc));

@@ -1463,7 +1463,7 @@
        <div class="feat-grid">
          <div class="feat-card"><i class="fas fa-bolt"></i><h3>Fast</h3><p>Resolve in seconds, downloads stream straight through — no waiting room.</p></div>
          <div class="feat-card"><i class="fas fa-ban"></i><h3>No ads</h3><p>Clean page, no popups, no fake download buttons.</p></div>
-         <div class="feat-card"><i class="fas fa-globe"></i><h3>1000+ platforms</h3><p>YouTube, TikTok, Instagram, Facebook, X, Pinterest and more.</p></div>
+         <div class="feat-card"><i class="fas fa-globe"></i><h3>1000+ platforms</h3><p>YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee, DramaBox and more.</p></div>
          <div class="feat-card"><i class="fas fa-closed-captioning"></i><h3>MP4 + MP3 + Transcript</h3><p>Video, audio-only, and the full transcript with export.</p></div>
        </div>
      </div>
@@ -1486,6 +1486,13 @@
          <span class="platform-badge"><i class="fab fa-facebook-f"></i>Facebook</span>
          <span class="platform-badge"><i class="fab fa-x-twitter"></i>X</span>
          <span class="platform-badge"><i class="fab fa-pinterest"></i>Pinterest</span>
+         <span class="platform-badge"><i class="fab fa-dailymotion"></i>Dailymotion</span>
+         <span class="platform-badge"><i class="fas fa-cloud-download-alt"></i>MediaFire</span>
+         <span class="platform-badge"><i class="fas fa-video"></i>Videy</span>
+         <span class="platform-badge"><i class="fab fa-reddit-alien"></i>Reddit</span>
+         <span class="platform-badge"><i class="fas fa-book-open"></i>RedNote</span>
+         <span class="platform-badge"><i class="fas fa-heart"></i>Likee</span>
+         <span class="platform-badge"><i class="fas fa-tv"></i>DramaBox</span>
        </div>
      </div>
    </div>
@@ -1573,6 +1580,13 @@
       if (/(facebook\.com|fb\.watch)/.test(u)) return 'Facebook';
       if (/(x\.com|twitter\.com)/.test(u)) return 'X';
       if (/pinterest\.com/.test(u)) return 'Pinterest';
+      if (/dailymotion\.com|dai\.ly/.test(u)) return 'Dailymotion';
+      if (/mediafire\.com/.test(u)) return 'MediaFire';
+      if (/videy\.co/.test(u)) return 'Videy';
+      if (/reddit\.com|redd\.it|v\.redd\.it/.test(u)) return 'Reddit';
+      if (/xiaohongshu\.com|xhslink\.com|rednote\.com/.test(u)) return 'RedNote';
+      if (/likee\.video|likee\.com/.test(u)) return 'Likee';
+      if (/dramabox\.com/.test(u)) return 'DramaBox';
       return '';
     }
     document.getElementById('urls').addEventListener('input', e => {

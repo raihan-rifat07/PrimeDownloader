@@ -30,6 +30,7 @@ const config = {
   raceVideodropperTimeoutMs: Number(process.env.RACE_VIDEODROPPER_TIMEOUT_MS || 10000),
   raceSnapgramTimeoutMs: Number(process.env.RACE_SNAPGRAM_TIMEOUT_MS || 10000),
   raceProxyTimeoutMs: Number(process.env.RACE_PROXY_TIMEOUT_MS || 10000),
+  raceNewProviderTimeoutMs: Number(process.env.RACE_NEW_PROVIDER_TIMEOUT_MS || 30000),
   raceYtdlpGraceMs: Number(process.env.RACE_YTDLP_GRACE_MS || 8000),
   upstreamTimeoutMs: Number(process.env.UPSTREAM_TIMEOUT_MS || 60000),
   ytdlpBin: process.env.YTDLP_BIN || '',
