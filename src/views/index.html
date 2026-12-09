@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrimeDownloader · Ads Free Media Downloader</title>
+  <link rel="icon" type="image/png" href="/static/prime.png">
+  <link rel="apple-touch-icon" href="/static/prime.png">
+  <meta property="og:title" content="PrimeDownloader - Ads Free Media Downloader">
+  <meta property="og:description" content="Download videos from YouTube, Facebook, Instagram and 1000+ platforms for free.">
+  <meta property="og:image" content="https://primedownloaderx.onrender.com/static/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://primedownloaderx.onrender.com">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PrimeDownloader - Ads Free Media Downloader">
+  <meta name="twitter:description" content="Download videos from any platform for free.">
+  <meta name="twitter:image" content="https://primedownloaderx.onrender.com/static/og-image.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://i.ytimg.com">
+  <link rel="preconnect" href="https://www.youtube-nocookie.com">
+  <link rel="dns-prefetch" href="https://i.ytimg.com">
+  <link rel="dns-prefetch" href="https://www.youtube-nocookie.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&family=Space+Grotesk:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --fg: #f0f0f0;
+      --accent: #ffffff;
+      --accent-hover: #cccccc;
+      --muted: #6a6a6a;
+      --card: #141414;
+      --card-border: #2a2a2a;
+      --success: #4ade80;
+      --error: #ef4444;
+      --radius: 14px;
+      --shimmer: linear-gradient(90deg, #1a1a1a 25%, #404040 50%, #1a1a1a 75%);
+      --btn-shine: rgba(0, 0, 0, 0.14);
+      --switch-bg: #2A2A2A;
+      --switch-width: 48px;
+      --switch-height: 20px;
+      --circle-diameter: 28px;
+      --circle-bg: #2A2A2A;
+      --circle-inset: calc((var(--circle-diameter) - var(--switch-height)) / 2);
+      --font-display: 'Space Grotesk', 'Inter', sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #eef0f2;
+      --fg: #17191c;
+      --accent: #17191c;
+      --accent-hover: #333333;
+      --muted: #5f6368;
+      --card: #ffffff;
+      --card-border: #c9ced6;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 6px 20px rgba(16, 24, 40, 0.06);
+      --shimmer: linear-gradient(90deg, #e2e5e9 25%, #ffffff 50%, #e2e5e9 75%);
+      --btn-shine: rgba(255, 255, 255, 0.45);
+      --switch-bg: #CCCCCC;
+      --circle-bg: #5f6368;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    img, video { max-width: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s, color 0.3s;
+      display: flex;
+      flex-direction: column;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.02;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 128px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      width: 100%;
+      max-width: min(640px, 100%);
+      margin: 20px auto 0;
+      padding: 0 clamp(12px, 4vw, 24px);
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .app-nav-link {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 500;
+      transition: border-color 0.2s, transform 0.2s;
+      white-space: nowrap;
+    }
+    .app-nav-link:hover {
+      border-color: var(--muted);
+      transform: translateY(-1px);
+    }
+    .app-nav-link svg {
+      width: 13px;
+      height: 13px;
+      stroke: var(--fg);
+      stroke-width: 2;
+      fill: none;
+    }
+    .ui-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ui-switch input {
+      display: none;
+    }
+    .ui-switch .slider {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      width: var(--switch-width);
+      height: var(--switch-height);
+      background: var(--switch-bg);
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s;
+      border: 1px solid var(--card-border);
+    }
+    .ui-switch .slider .circle {
+      top: calc(var(--circle-inset) * -1);
+      left: 0;
+      width: var(--circle-diameter);
+      height: var(--circle-diameter);
+      position: absolute;
+      background: var(--circle-bg);
+      border-radius: 50%;
+      background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjAiIHdpZHRoPSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIj4KICAgIDxwYXRoIGZpbGw9IiNmZmYiCiAgICAgICAgZD0iTTkuMzA1IDEuNjY3VjMuNzVoMS4zODlWMS42NjdoLTEuMzk6em0tNC43MDcgMS45NWwtLjk4Mi45ODJMNS4wOSA2LjA3MmwuOTgyLS45ODItMS40NzMtMS40NzN6bTEwLjgwMiAwTDEzLjkyNyA1LjA5bC45ODIuOTgyIDEuNDczLTEuNDczLS45ODItLjk4MnpNMTAgNS4xMzlhNC44NzIgNC44NzIgMCAwMC00Ljg2MiA0Ljg2QTQuODcyIDQuODcyIDAgMDExMCAxNC44NjIgNC44NzIgNC44NzIgMCAwMDE0Ljg2IDEwIDQuODcyIDQuODcyIDAgMDExMCA1LjEzOXptMCAxLjM4OUEzLjQ2MiAzLjQ2MiAwIDAxMTMuNDcxIDEwYTMuNDYyIDMuNDYyIDAgMDEtMy40NzMgMy40NzJBMy40NjIgMy40NjIgMCAwMTYuNTI3IDEwIDMuNDYyIDMuNDYyIDAgMDExMCA2LjUyOHpNMS42NjUgOS4zMDV2MS4zOWgyLjA4M3YtMS4zOUgxLjY2NnptMTQuNTgzIDB2MS4zOWgyLjA4NHYtMS4zOWgtMi4wODR6TTUuMDkgMTMuOTI4TDMuNjE2IDE1LjRsLjk4Mi45ODIgMS40NzMtMS40NzMtLjk4Mi0uOTgyem05LjgyIDBsLS45ODIuOTgyIDEuNDczIDEuNDczLjk4Mi0uOTgyLTEuNDczLTEuNDczeiBNOS4zMDUgMTYuMjV2Mi4wODNoMS4zODlWMTYuMjVoLTEuMzl6IiAvPgo8L3N2Zz4=");
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: 16px;
+      transition: left 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms, transform 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .ui-switch input:checked + .slider {
+      background: var(--circle-bg);
+      border-color: var(--circle-bg);
+    }
+    .ui-switch input:checked + .slider .circle {
+      left: calc(100% - var(--circle-diameter));
+      background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iMjAiIHdpZHRoPSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIj4KICAgIDxwYXRoIGZpbGw9IiNmZmYiCiAgICAgICAgZD0iTTQuMiAyLjVsLS43IDEuOC0xLjguNyAxLjguNy43IDEuOC42LTEuOEw2LjcgNWwtMS45LS43LS42LTEuOHptMTUgOC4zYTYuNyA2LjcgMCAxMS02LjYtNi42IDUuOCA1LjggMCAwMDYuNiA2LjZ6IiAvPgo8L3N2Zz4=");
+      background-color: transparent;
+    }
+    .ui-switch .label-text {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      transition: color 0.3s;
+    }
+    .page {
+      width: 100%;
+      max-width: min(640px, 100%);
+      margin: 0 auto;
+      padding: clamp(12px, 4vw, 20px) clamp(12px, 4vw, 24px);
+      flex: 1 0 auto;
+    }
+    .hero-col { width: 100%; max-width: 640px; margin: 0 auto; }
+    @media (min-width: 1024px) {
+      .page { max-width: 1080px; }
+      .top-bar { max-width: 1080px; }
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .brand-left .bar-box {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px;
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .brand-left .bar-box svg {
+      width: 18px;
+      height: 18px;
+      stroke: var(--fg);
+      stroke-width: 2;
+      fill: none;
+      transition: stroke 0.3s;
+    }
+    .brand-left .bar-box .bar {
+      width: 100%;
+      height: 3px;
+      background: #1A1A1A;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .brand-left .bar-box .bar .fill {
+      height: 100%;
+      background: var(--fg);
+      border-radius: 2px;
+      animation: progressFill 2.5s ease-in-out infinite;
+      width: 0%;
+      transition: background 0.3s;
+    }
+    @keyframes progressFill {
+      0% { width: 0%; }
+      50% { width: 75%; }
+      100% { width: 100%; }
+    }
+    .brand-left .text {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--fg);
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .brand-left .text span {
+      font-weight: 300;
+      color: var(--muted);
+    }
+
+    /* Hero — simple title, fancy platform badges */
+    .hero-center {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .hero-center h1 {
+      font-family: 'Inter', sans-serif;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      color: var(--fg);
+      transition: color 0.3s;
+    }
+    [data-theme="light"] .hero-center h1 {
+      color: #1a1a1a;
+    }
+    .hero-center .hero-sub {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-top: 6px;
+      transition: color 0.3s;
+      opacity: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hero-center .hero-sub .dot {
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--muted);
+      opacity: 0.4;
+    }
+    .hero-center .hero-sub .platform-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      background: var(--card);
+      color: var(--muted);
+      transition: background 0.3s, border-color 0.3s, color 0.3s;
+    }
+    .hero-center .hero-sub .platform-badge i {
+      margin-right: 4px;
+      font-size: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 18px 22px;
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius);
+      background: var(--card);
+      color: var(--fg);
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      outline: none;
+      resize: none;
+      min-height: 56px;
+      transition: border-color 0.25s, box-shadow 0.25s, background 0.3s, color 0.3s;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    }
+    [data-theme="light"] textarea { box-shadow: var(--shadow); }
+    [data-theme="light"] .result-card,
+    [data-theme="light"] .feat-card,
+    [data-theme="light"] .step-card { box-shadow: var(--shadow); }
+    [data-theme="light"] .hero-center .hero-sub .platform-badge { color: #3c4043; border-color: #c9ced6; }
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04), 0 4px 24px rgba(0, 0, 0, 0.08);
+    }
+    textarea::placeholder {
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      opacity: 0.6;
+    }
+    .hint {
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 20px;
+      transition: color 0.3s;
+      opacity: 0.95;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hint i {
+      font-size: 10px;
+      opacity: 0.5;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+    .pill-group {
+      display: flex;
+      border: 1.5px solid var(--card-border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--card);
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .pill {
+      padding: 9px 18px;
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+    .pill.active {
+      background: var(--fg);
+      color: var(--bg);
+    }
+    .pill:not(.active):hover { color: var(--fg); }
+    .fetch-btn {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      background: var(--fg);
+      color: var(--bg);
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, color 0.3s, background 0.3s;
+      text-transform: uppercase;
+    }
+    .fetch-btn:hover { background: var(--accent-hover); }
+    .fetch-btn:active { transform: scale(0.98); }
+    .fetch-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    /* Shine sweep across the LOADING... button while a fetch is running. */
+    .fetch-btn:disabled::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(100deg, transparent 30%, var(--btn-shine) 50%, transparent 70%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s linear infinite;
+      pointer-events: none;
+    }
+    /* FETCH fill (dqnamo hold-to-confirm principle, rebuilt fresh: an
+       overlay layer carrying the same label in inverse colours, revealed
+       left-to-right by clip-path as the resolve runs — NOT a spinner).
+       The fill is driven by JS from real elapsed fetch time, easing toward
+       90% and never 100% until the resolve actually returns. The shine
+       ::after (z-index 2) stays on top of the fill. */
+    .fetch-btn.loading { opacity: 1; }
+    .fetch-btn .fill {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      clip-path: inset(0 100% 0 0);
+      pointer-events: none;
+    }
+    .fetch-btn .fill-label {
+      color: var(--fg);
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .fetch-btn .btn-label { position: relative; z-index: 1; }
+    .cards { margin-top: 24px; }
+    .result-card {
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius);
+      background: var(--card);
+      padding: clamp(12px, 3.5vw, 18px);
+      margin-bottom: 14px;
+      animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: border-color 0.3s, background 0.3s;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .result-card .top {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .result-card .top .thumb {
+      width: clamp(96px, 34vw, 140px);
+      min-width: 0;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      border-radius: 10px;
+      background: var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+    .result-card .top .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    /* Video preview: thumb expands to a full-width 16:9 player. */
+    .result-card .top .thumb.previewing {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+    }
+    .result-card .top .thumb video.preview-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000;
+    }
+    .result-card .top .thumb .no-thumb {
+      color: var(--muted);
+    }
+    .result-card .top .info {
+      flex: 1;
+      min-width: 0;
+    }
+    .result-card .top .info .title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--fg);
+      margin-bottom: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .result-card .top .info .meta {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .result-card .top .info .meta span {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.3s, border-color 0.3s, color 0.3s;
+      font-family: var(--font-body);
+    }
+    .result-card .top .info .meta span i {
+      font-size: 9px;
+      color: var(--muted);
+      transition: color 0.3s;
+    }
+    .result-card .top .info .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .result-card .top .info .tags .tag {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 9px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      font-family: var(--font-body);
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .result-card .bottom {
+      border-top: 1px solid var(--card-border);
+      padding-top: 14px;
+      margin-top: 14px;
+      transition: border-color 0.3s;
+    }
+    .result-card .bottom .q-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+      font-weight: 500;
+    }
+    .result-card .bottom .q-label i {
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .result-card .bottom .q-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+      gap: 8px;
+    }
+    .q-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--muted);
+      transition: all 0.3s;
+      font-family: var(--font-body);
+      position: relative;
+      min-height: 40px;
+    }
+    .q-item:hover {
+      border-color: #444;
+      background: var(--card);
+    }
+    .q-item .left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .q-item .left .icon {
+      font-size: 12px;
+      color: var(--muted);
+      width: 16px;
+      text-align: center;
+      transition: color 0.3s;
+    }
+    .q-item .quality {
+      font-weight: 600;
+      color: var(--fg);
+      font-size: 12px;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .q-item .size {
+      color: var(--muted);
+      font-size: 10px;
+      margin-left: 4px;
+      transition: color 0.3s;
+    }
+    .q-item .direct-tag {
+      font-size: 9px;
+      font-weight: 700;
+      color: #16a34a;
+      border: 1px solid rgba(22, 163, 74, 0.4);
+      border-radius: 99px;
+      padding: 1px 6px;
+      margin-left: 6px;
+      letter-spacing: 0.02em;
+    }
+    .q-item .right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ring-container {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ring-container svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      transform: rotate(-90deg);
+    }
+    .ring-container .ring-bg {
+      fill: none;
+      stroke: var(--card-border);
+      stroke-width: 2;
+      transition: stroke 0.3s;
+    }
+    .ring-container .ring-progress {
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 62.8;
+      stroke-dashoffset: 62.8;
+      transition: stroke-dashoffset 1.5s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.3s;
+    }
+    .ring-container .ring-progress.done {
+      stroke: var(--success);
+    }
+    .ring-container .ring-progress.error {
+      stroke: var(--error);
+    }
+    .ring-container .dl-icon {
+      font-size: 9px;
+      color: var(--muted);
+      z-index: 1;
+      transition: all 0.3s;
+      opacity: 0.5;
+      line-height: 1;
+    }
+    .q-item.active .ring-container .dl-icon {
+      opacity: 1;
+      color: var(--fg);
+    }
+    .q-item.idle .ring-container .ring-progress {
+      stroke-dashoffset: 62.8;
+      opacity: 0.3;
+    }
+    .q-item.idle .ring-container .dl-icon { color: var(--muted); opacity: 0.3; }
+    .q-item.downloading .ring-container .ring-progress {
+      stroke-dashoffset: 12;
+      opacity: 1;
+      stroke: var(--muted);
+      animation: ringPulse 1s ease-in-out infinite;
+    }
+    @keyframes ringPulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .q-item.downloading .ring-container .dl-icon {
+      color: var(--fg);
+      opacity: 1;
+      animation: iconBounce 0.6s ease;
+    }
+    @keyframes iconBounce {
+      0% { transform: scale(0.5); }
+      50% { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+    .q-item.done .ring-container .ring-progress {
+      stroke-dashoffset: 0;
+      stroke: var(--success);
+      opacity: 1;
+    }
+    .q-item.done .ring-container .dl-icon {
+      color: var(--success);
+      opacity: 1;
+    }
+    .q-item.done {
+      border-color: var(--success);
+      background: var(--success)08;
+    }
+    .q-item.error .ring-container .ring-progress {
+      stroke-dashoffset: 25;
+      stroke: var(--error);
+      opacity: 1;
+    }
+    .q-item.error .ring-container .dl-icon {
+      color: var(--error);
+      opacity: 1;
+    }
+    .q-item.error {
+      border-color: var(--error);
+      background: var(--error)08;
+    }
+    .result-card.card-error {
+      border-color: var(--error);
+      background: var(--error)03;
+    }
+    .result-card .card-error-msg {
+      font-size: 0.72rem;
+      color: var(--error);
+      margin-top: 2px;
+      line-height: 1.4;
+      font-family: var(--font-body);
+    }
+    .result-card .card-error-url {
+      font-size: 0.65rem;
+      color: var(--muted);
+      word-break: break-all;
+      margin-top: 4px;
+    }
+    .dl-all-bar {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .dl-all-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--fg);
+      color: var(--bg);
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .dl-all-btn:hover { background: var(--accent-hover); }
+    .dl-all-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .spin {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Skeleton shine: a bright band travelling across the grey
+       placeholder. Previously the skeleton referenced `animation:shimmer`
+       but no keyframes existed, so it was static grey. */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .footer {
+      margin-top: auto;
+      padding: 32px 20px 28px;
+      border-top: 1px solid var(--card-border);
+      text-align: center;
+      transition: border-color 0.3s;
+      flex-shrink: 0;
+    }
+    .footer-tagline {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      font-weight: 400;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .footer-divider {
+      width: 32px;
+      height: 1.5px;
+      background: var(--card-border);
+      margin: 14px auto;
+      transition: background 0.3s;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .footer-links a:hover { color: var(--fg); }
+    .footer-social {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 14px 0 18px;
+      flex-wrap: wrap;
+    }
+    .footer-social a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--card-border);
+      text-decoration: none;
+      transition: all 0.25s ease;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .footer-social a:hover {
+      transform: translateY(-3px);
+      border-color: var(--fg);
+      color: var(--fg);
+    }
+    .footer-social .ig:hover { color: #E4405F; border-color: #E4405F; background: #E4405F11; }
+    .footer-social .fb:hover { color: #1877F2; border-color: #1877F2; background: #1877F211; }
+    .footer-social .tg:hover { color: #26A5E4; border-color: #26A5E4; background: #26A5E411; }
+    .footer-social .gh:hover { color: #ffffff; border-color: #ffffff; background: #ffffff08; }
+    .coffee-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--fg);
+      color: var(--bg);
+      padding: 8px 20px;
+      border-radius: 30px;
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+      margin: 2px 0 10px;
+      box-shadow: 0 2px 12px rgba(255,255,255,0.05);
+    }
+    .coffee-btn:hover {
+      opacity: 0.8;
+      transform: translateY(-2px);
+    }
+    .coffee-btn i {
+      font-size: 14px;
+    }
+    .footer-heart {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-top: 4px;
+      font-weight: 400;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .footer-heart .heart {
+      color: #EF4444;
+      display: inline-block;
+      font-style: normal;
+      animation: pulseHeart 1.6s ease-in-out infinite;
+    }
+    @keyframes pulseHeart {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+    .footer-heart .name {
+      color: var(--fg);
+      font-weight: 600;
+      transition: color 0.3s;
+    }
+    .footer-bottom {
+      margin-top: 14px;
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      font-weight: 400;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(12px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-box {
+      max-width: 540px;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: modalIn 0.3s ease;
+      transition: background 0.3s, border-color 0.3s;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-box .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--fg);
+      margin-bottom: 4px;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .modal-box .modal-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      transition: color 0.3s;
+      font-family: var(--font-display);
+    }
+    .modal-box .modal-body {
+      font-size: 13px;
+      color: var(--fg);
+      line-height: 1.8;
+      transition: color 0.3s;
+      font-family: var(--font-body);
+    }
+    .modal-box .modal-body h4 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 14px;
+      margin-bottom: 4px;
+      color: var(--fg);
+      font-family: var(--font-display);
+    }
+    .modal-box .modal-body h4:first-child {
+      margin-top: 0;
+    }
+    .modal-box .modal-body p {
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .modal-box .modal-body ul {
+      list-style: none;
+      padding-left: 0;
+    }
+    .modal-box .modal-body ul li {
+      padding: 4px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .modal-box .modal-body ul li::before {
+      content: '• ';
+      color: var(--accent);
+    }
+    .modal-box .modal-close {
+      margin-top: 20px;
+      padding: 10px 28px;
+      background: var(--fg);
+      color: var(--bg);
+      border: none;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: var(--font-display);
+    }
+    .modal-box .modal-close:hover {
+      opacity: 0.8;
+      transform: translateY(-2px);
+    }
+    .modal-box::-webkit-scrollbar { width: 4px; }
+    .modal-box::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 2px; }
+
+    /* ── Desktop sections: fill the wide page below the hero ── */
+    .sections { margin-top: 64px; }
+    .sections .sec { margin-bottom: 48px; }
+    .sections .sec-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .sections .sec-sub {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .feat-card, .step-card {
+      border: 1.5px solid var(--card-border);
+      border-radius: var(--radius);
+      background: var(--card);
+      padding: 18px 16px;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .feat-card i, .step-card i {
+      font-size: 20px;
+      color: var(--fg);
+      display: block;
+      margin-bottom: 10px;
+    }
+    .feat-card h3, .step-card h3 {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--fg);
+      margin-bottom: 4px;
+    }
+    .feat-card p, .step-card p {
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      counter-reset: step;
+    }
+    .step-card { position: relative; padding-top: 20px; }
+    .step-card .step-num {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--card-border);
+      line-height: 1;
+    }
+    .plat-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .plat-strip .platform-badge {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--card);
+      color: var(--fg);
+      font-family: var(--font-display);
+    }
+    .plat-strip .platform-badge i { margin-right: 6px; }
+    @media (max-width: 1023px) {
+      .feat-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 500px) {
+      .feat-grid { grid-template-columns: 1fr; }
+      .sections { margin-top: 44px; }
+    }
+
+    /* ── Preview before download: thumb is a play button ── */
+    .result-card .top .thumb.previewable { cursor: pointer; position: relative; }
+    .result-card .top .thumb .play-badge {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+    }
+    .result-card .top .thumb .play-badge span {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      padding-left: 3px;
+    }
+    .result-card .top .thumb.previewing .play-badge { display: none; }
+    .result-card .top .thumb iframe.preview-embed {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #000;
+    }
+    .preview-close {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .result-card .top .thumb.previewing .preview-close { display: flex; }
+
+    /* ── Author row + stats + description (resolve metadata) ── */
+    .author-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .author-row .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+    .author-row .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .author-row .author-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--fg);
+      font-family: var(--font-display);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .author-row .author-name .verified {
+      color: #1d9bf0;
+      font-size: 12px;
+      margin-left: 2px;
+    }
+    .author-row .author-sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stats-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .stats-row span {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 9px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .desc {
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-top: 8px;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .desc.expanded { display: block; -webkit-line-clamp: unset; }
+    .desc-toggle {
+      background: none;
+      border: none;
+      color: var(--fg);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 0 0;
+      font-family: var(--font-display);
+    }
+    .dl-status {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
+      min-height: 0;
+      font-family: var(--font-display);
+    }
+    .dl-status.error { color: var(--error); }
+    .dl-status.done { color: var(--success); }
+    /* Preparing-preview overlay on the thumb (non-YouTube): the yt-dlp
+       download takes seconds, so the thumb must say so immediately —
+       otherwise the click looks like a silent no-op. */
+    .preview-preparing {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-display);
+      border-radius: 10px;
+      z-index: 2;
+    }
+
+    /* ── Transcript rain card (FakeSSMaker result-card feel, own CSS) ── */
+    .modal-box.tr-modal { max-width: 640px; padding: 24px 22px; }
+    .tr-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+    }
+    [data-theme="light"] .tr-card { box-shadow: var(--shadow); }
+    .tr-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .tr-search {
+      flex: 1;
+      min-width: 140px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 13px;
+      font-family: var(--font-body);
+      outline: none;
+    }
+    .tr-search:focus { border-color: var(--accent); }
+    .tr-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-display);
+      cursor: pointer;
+      letter-spacing: 0.03em;
+    }
+    .tr-pill:hover { border-color: var(--muted); }
+    .tr-pill.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .tr-count { font-size: 11px; color: var(--muted); padding: 0 2px; }
+    .tr-lines {
+      max-height: 52vh;
+      overflow-y: auto;
+      padding: 6px 12px 12px;
+    }
+    .tr-line {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      padding: 7px 2px;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--fg);
+      animation: trRain 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    .tr-line:last-child { border-bottom: none; }
+    .tr-line.hidden { display: none; }
+    .tr-ts {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-family: var(--font-display);
+      cursor: pointer;
+    }
+    @keyframes trRain {
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tr-line { animation: none; }
+    }
+
+    @media (max-width: 500px) {
+      .brand-left .text { font-size: 15px; }
+      .brand-left .bar-box { width: 38px; height: 38px; padding: 6px; }
+      .brand-left .bar-box svg { width: 15px; height: 15px; }
+      .brand-left .bar-box .bar { height: 2px; }
+      .brand-left { gap: 8px; }
+      .hero-center h1 { font-size: 26px; }
+      .hero-center .hero-sub { font-size: 13px; }
+      .page { padding: 16px 16px 10px; }
+      .top-bar { padding: 0 16px; }
+      .result-card .top .thumb { width: 100%; min-width: unset; height: 120px; }
+      .result-card .bottom .q-grid { grid-template-columns: 1fr; }
+      .result-card .top { flex-direction: column; }
+      .result-card .top .info .title { white-space: normal; }
+      .controls { flex-wrap: wrap; }
+      .fetch-btn { width: 100%; }
+      .footer-links { gap: 14px; }
+      .footer-social a { width: 30px; height: 30px; font-size: 12px; }
+      .top-bar { gap: 8px; }
+      .ui-switch .label-text { font-size: 10px; }
+      .q-item { padding: 8px 10px; }
+      .ring-container { width: 18px; height: 18px; }
+      .ring-container svg { width: 18px; height: 18px; }
+      .ring-container .dl-icon { font-size: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar"> 
+    <a href="__PRESSKIT_URL__" id="presskitLink" class="app-nav-link" title="Compress images">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 5-6 4 5"/></svg>
+      Presskit
+    </a>
+    <label class="ui-switch">
+      <span class="label-text">Dark</span>
+      <input type="checkbox" id="themeToggle" checked>
+      <div class="slider"><div class="circle"></div></div>
+      <span class="label-text">Light</span>
+    </label>
+  </div>
+  <div class="page">
+   <div class="hero-col">
+    <div class="brand-left">
+      <div class="bar-box">
+        <img src="/static/prime.png" alt="PrimeDownloader" style="width:26px;height:26px;border-radius:7px;display:block;">
+        <div class="bar"><div class="fill"></div></div>
+      </div>
+      <div class="text">Prime<span>Downloader</span></div>
+    </div>
+    <div class="hero-center">
+      <h1>Download Any Video</h1>
+      <div class="hero-sub">
+        <span class="platform-badge"><i class="fab fa-youtube"></i> YouTube</span>
+        <span class="dot"></span>
+        <span class="platform-badge"><i class="fab fa-facebook-f"></i> Facebook</span>
+        <span class="dot"></span>
+        <span class="platform-badge"><i class="fab fa-instagram"></i> Instagram</span>
+        <span class="dot"></span>
+        <span class="platform-badge"><i class="fab fa-tiktok"></i> TikTok</span>
+        <span class="dot"></span>
+        <span class="platform-badge"><i class="fab fa-x-twitter"></i> X</span>
+        <span class="dot"></span>
+        <span class="platform-badge" style="border-color:transparent;background:transparent;">1000+</span>
+      </div>
+    </div>
+    <textarea id="urls" placeholder="Paste one or more URLs…" rows="2"></textarea>
+    <p class="hint"><i class="fas fa-arrow-right"></i> Multiple links? Separate with spaces, commas, or newlines.</p>
+    <div id="platformHint" class="hint" style="display:none;margin-top:-14px;"></div>
+    <div class="controls">
+      <div class="pill-group">
+        <button class="pill active" data-format="video" onclick="setFormat(this)">MP4</button>
+        <button class="pill" data-format="audio" onclick="setFormat(this)">MP3</button>
+      </div>
+      <button class="fetch-btn" id="goBtn" onclick="go()">Fetch</button>
+    </div>
+    <div id="cards" class="cards"></div>
+   </div>
+   <div class="sections" id="sections">
+     <div class="sec" id="features">
+       <h2 class="sec-title">Why PrimeDownloader</h2>
+       <p class="sec-sub">No account, no watermark, no ads in the way.</p>
+       <div class="feat-grid">
+         <div class="feat-card"><i class="fas fa-bolt"></i><h3>Fast</h3><p>Resolve in seconds, downloads stream straight through — no waiting room.</p></div>
+         <div class="feat-card"><i class="fas fa-ban"></i><h3>No ads</h3><p>Clean page, no popups, no fake download buttons.</p></div>
+         <div class="feat-card"><i class="fas fa-globe"></i><h3>1000+ platforms</h3><p>YouTube, TikTok, Instagram, Facebook, X, Pinterest and more.</p></div>
+         <div class="feat-card"><i class="fas fa-closed-captioning"></i><h3>MP4 + MP3 + Transcript</h3><p>Video, audio-only, and the full transcript with export.</p></div>
+       </div>
+     </div>
+     <div class="sec" id="how">
+       <h2 class="sec-title">How it works</h2>
+       <p class="sec-sub">Three steps, nothing to install.</p>
+       <div class="steps-grid">
+         <div class="step-card"><span class="step-num">1</span><i class="fas fa-link"></i><h3>Paste a link</h3><p>Copy any video link and paste it in the box above.</p></div>
+         <div class="step-card"><span class="step-num">2</span><i class="fas fa-search"></i><h3>Fetch</h3><p>Preview the video, pick a quality, check the transcript.</p></div>
+         <div class="step-card"><span class="step-num">3</span><i class="fas fa-download"></i><h3>Download</h3><p>Tap a quality and the file downloads straight to your device.</p></div>
+       </div>
+     </div>
+     <div class="sec" id="platforms">
+       <h2 class="sec-title">Supported platforms</h2>
+       <p class="sec-sub">One box for all of these — and 1000+ more via the universal engine.</p>
+       <div class="plat-strip">
+         <span class="platform-badge"><i class="fab fa-youtube"></i>YouTube</span>
+         <span class="platform-badge"><i class="fab fa-tiktok"></i>TikTok</span>
+         <span class="platform-badge"><i class="fab fa-instagram"></i>Instagram</span>
+         <span class="platform-badge"><i class="fab fa-facebook-f"></i>Facebook</span>
+         <span class="platform-badge"><i class="fab fa-x-twitter"></i>X</span>
+         <span class="platform-badge"><i class="fab fa-pinterest"></i>Pinterest</span>
+       </div>
+     </div>
+   </div>
+  </div>
+  <footer class="footer">
+    <div class="footer-tagline">Fast · Reliable · Ads Free</div>
+    <div class="footer-divider"></div>
+    <div class="footer-links">
+      <a onclick="openModal('docs')">Docs</a>
+      <a onclick="openModal('privacy')">Privacy</a>
+      <a onclick="openModal('terms')">Terms</a>
+    </div>
+    <div class="footer-social">
+      <a href="https://instagram.com/raihan_rifat007" target="_blank" class="ig" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+      <a href="https://facebook.com/raihan_rifat007" target="_blank" class="fb" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+      <a href="https://t.me/raihan_rifat007" target="_blank" class="tg" aria-label="Telegram"><i class="fab fa-telegram-plane"></i></a>
+      <a href="https://github.com/raihan-rifat007" target="_blank" class="gh" aria-label="GitHub"><i class="fab fa-github"></i></a>
+    </div>
+    <a href="https://ko-fi.com/raihan07" target="_blank" rel="noopener noreferrer" class="coffee-btn"><i class="fas fa-mug-hot"></i> Buy me a coffee</a>
+    <div class="footer-heart">Build with <span class="heart">❤</span> by <span class="name">raihan07</span></div>
+    <div class="footer-bottom">&copy; 2026 PrimeDownloader &bull; All rights reserved</div>
+  </footer>
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal-box" id="modalBox"><div id="modalContent"></div></div>
+  </div>
+  <script>
+    const toggleCheckbox = document.getElementById('themeToggle');
+    function toggleTheme() {
+      const isLight = toggleCheckbox.checked;
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    }
+    toggleCheckbox.addEventListener('change', toggleTheme);
+    (function loadTheme() {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'light') {
+        toggleCheckbox.checked = true;
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+        toggleCheckbox.checked = false;
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+    function openModal(type) {
+      const overlay = document.getElementById('modalOverlay');
+      const content = document.getElementById('modalContent');
+      overlay.classList.add('active');
+      const data = {
+        docs: {
+          title: '📄 API Documentation',
+          sub: 'PrimeDownloader REST API',
+          body: `<h4>POST /api/resolve</h4><p>Fetch video info + formats. Body: {"url": "..."}</p><p>Formats with a <code>directUrl</code> play and download straight from the source CDN in your browser — no server download.</p><h4>POST /api/prepare</h4><p>Start a download job. Body: {"url": "...", "format": "720p" | "mp3", "bitrate": "320"}</p><h4>GET /api/prepare?job=&lt;id&gt;</h4><p>Poll a pending job until ready.</p><h4>GET /api/download?job=&lt;id&gt; · GET /api/mp3?job=&lt;id&gt;</h4><p>Download the finished file.</p><h4>POST /api/playlist</h4><p>Expand a playlist URL into video URLs.</p><h4>POST /api/transcript</h4><p>YouTube transcript (tracks + segments).</p><h4>GET /health</h4><p>Check if the API server is running.</p>`
+        },
+        privacy: {
+          title: '🔒 Privacy Policy',
+          sub: 'Your data is safe with us.',
+          body: `<h4>Data Collection</h4><p>We do not collect, store, or share any personal data. All downloads are processed in real-time and no logs are kept.</p><h4>Cookies</h4><p>We only use essential cookies for functionality. No tracking or analytics cookies are used.</p><h4>Third-Party Sharing</h4><p>No data is shared with any third-party services.</p><h4>Your Rights</h4><p>You have the right to use this service anonymously. No account or registration is required.</p>`
+        },
+        terms: {
+          title: '📜 Terms of Service',
+          sub: 'Please read before using.',
+          body: `<h4>Acceptance</h4><p>By using this service, you agree to these terms.</p><h4>Fair Use</h4><p>This tool is for personal and educational use only. Commercial use is prohibited.</p><h4>Content Responsibility</h4><p>Users are responsible for the content they download. We do not host or store any copyrighted material.</p><h4>Service Availability</h4><p>We aim for 99.9% uptime but do not guarantee uninterrupted service.</p><h4>Changes</h4><p>We reserve the right to update these terms at any time.</p>`
+        }
+      };
+      const d = data[type];
+      content.innerHTML = `<div class="modal-title">${d.title}</div><div class="modal-sub">${d.sub}</div><div class="modal-body">${d.body}</div><button class="modal-close" onclick="closeModal()">Close</button>`;
+    }
+    function closeModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById('modalOverlay').classList.remove('active');
+      document.getElementById('modalBox').classList.remove('tr-modal');
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    // Presskit link: server replaces __PRESSKIT_URL__; empty hole link-ta lukai.
+    (function () {
+      var pl = document.getElementById('presskitLink');
+      if (pl && (!pl.getAttribute('href') || pl.getAttribute('href').indexOf('__PRESSKIT_URL__') === 0)) pl.remove();
+    })();
+    // Detected platform chip — URL type korlei dekhay.
+    function detectPlatformName(u) {
+      if (!u) return '';
+      if (/(youtube\.com|youtu\.be)/.test(u)) return 'YouTube';
+      if (/tiktok\.com/.test(u)) return 'TikTok';
+      if (/instagram\.com/.test(u)) return 'Instagram';
+      if (/(facebook\.com|fb\.watch)/.test(u)) return 'Facebook';
+      if (/(x\.com|twitter\.com)/.test(u)) return 'X';
+      if (/pinterest\.com/.test(u)) return 'Pinterest';
+      return '';
+    }
+    document.getElementById('urls').addEventListener('input', e => {
+      const first = parseUrls(e.target.value)[0] || '';
+      const name = detectPlatformName(first);
+      const hint = document.getElementById('platformHint');
+      if (name) {
+        hint.style.display = 'flex';
+        hint.innerHTML = '<i class="fas fa-check"></i> Detected: ' + name + (name === 'YouTube' ? ' · Video + MP3 + Transcript' : ' · Video + MP3');
+      } else {
+        hint.style.display = 'none';
+      }
+    });
+    let currentFormat = 'video';
+    let cardData = [];
+    // FETCH generation — bumped on every go(). A new FETCH clears the
+    // container, but the old cards' async work (poll intervals, pending
+    // prepare POSTs, finishDownload's 3s timer) keeps running and writes
+    // into the NEW cards by id collision (dl-status-0 etc. are reused) —
+    // that is how a Rajibul preview error stayed visible underneath the
+    // Soniya/YouTube results. Every async continuation captures the
+    // generation it started in and bails out when it no longer matches.
+    let fetchGen = 0;
+    function setFormat(btn) {
+      document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFormat = btn.dataset.format;
+    }
+    function parseUrls(text) {
+      return [...new Set(text.split(/[\s,]+/).map(u => u.trim()).filter(u => u.startsWith('http')))];
+    }
+    function fmtDur(s) {
+      if (!s) return '';
+      const m = Math.floor(s / 60);
+      const sec = Math.floor(s % 60);
+      return `${m}:${sec.toString().padStart(2, '0')}`;
+    }
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+    // Compact counts: 4705929 -> 4.7M, 94500 -> 94.5K. Null-safe.
+    function fmtNum(n) {
+      if (n == null || isNaN(n)) return '';
+      if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+      return String(n);
+    }
+    // yt-dlp upload_date is YYYYMMDD -> "15 Apr 2025".
+    function fmtDate(d) {
+      if (!d || !/^\d{8}$/.test(String(d))) return '';
+      const s = String(d);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${parseInt(s.slice(6), 10)} ${months[parseInt(s.slice(4, 6), 10) - 1] || ''} ${s.slice(0, 4)}`.trim();
+    }
+    // 8241297 -> "7.9 MB". Null-safe.
+    function fmtSize(b) {
+      if (b == null || isNaN(b) || b <= 0) return '';
+      if (b >= 1073741824) return (b / 1073741824).toFixed(1) + ' GB';
+      if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+      return Math.round(b / 1024) + ' KB';
+    }
+    // Author avatar: real photo when the resolver gave one (TikTok/X),
+    // otherwise an initials circle — never a faked photo. Photo goes
+    // through the same referrerpolicy + /api/thumb fallback as thumbnails.
+    function avatarHtml(c) {
+      const name = (c.uploader || c.channel || 'P');
+      const initial = esc(name.trim().charAt(0).toUpperCase() || 'P');
+      if (!c.avatar) return `<div class="avatar" aria-label="Author">${initial}</div>`;
+      const proxy = '/api/thumb?u=' + encodeURIComponent(c.avatar);
+      return `<div class="avatar"><img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-fb="${esc(proxy)}" onerror="avatarFallback(this, '${initial}')"></div>`;
+    }
+    function avatarFallback(img, initial) {
+      const rest = (img.getAttribute('data-fb') || '').split('|').filter(Boolean);
+      if (rest.length) {
+        img.setAttribute('data-fb', '');
+        img.src = rest[0];
+        return;
+      }
+      const box = img.closest('.avatar');
+      if (box) box.innerHTML = initial;
+    }
+    function setDlStatus(idx, text, kind) {
+      const el = document.getElementById(`dl-status-${idx}`);
+      if (!el) return;
+      el.textContent = text || '';
+      el.className = 'dl-status' + (kind ? ' ' + kind : '');
+    }
+    // YouTube id from any watch / shorts / youtu.be link (11 chars).
+    function extractVideoIdFromUrl(u) {
+      if (!u) return '';
+      const m = String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/|v\/))([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : '';
+    }
+    function ytThumbCandidates(id) {
+      return ['maxresdefault', 'hqdefault', 'mqdefault'].map(q => `https://i.ytimg.com/vi/${id}/${q}.jpg`);
+    }
+    // Thumbnail fallback chain, best-first. Direct CDN first, then our
+    // same-origin /api/thumb proxy (some networks block i.ytimg.com),
+    // then the next i.ytimg.com size. The last resort is the grey icon.
+    function thumbChain(c) {
+      const chain = [];
+      const push = (u) => { if (u && !chain.includes(u)) chain.push(u); };
+      if (c.thumbnail) push(c.thumbnail);
+      if (c.videoId) ytThumbCandidates(c.videoId).forEach(push);
+      if (c.thumbnail) push('/api/thumb?u=' + encodeURIComponent(c.thumbnail));
+      if (c.videoId) ytThumbCandidates(c.videoId).forEach(u => push('/api/thumb?u=' + encodeURIComponent(u)));
+      return chain;
+    }
+    function thumbImgHtml(c) {
+      const chain = thumbChain(c);
+      if (!chain.length) return `<div class="no-thumb"><i class="fas fa-image" style="font-size:28px;color:var(--muted);"></i></div>`;
+      // Eager, not lazy: the result thumb is above the fold — lazy left it
+      // black for seconds on slow CDNs (Instagram) while the card sat there.
+      return `<img src="${esc(chain[0])}" alt="" referrerpolicy="no-referrer" loading="eager" fetchpriority="high" data-fb="${esc(chain.slice(1).join('|'))}" onerror="thumbFallback(this)">`;
+    }
+    function thumbFallback(img) {
+      const rest = (img.getAttribute('data-fb') || '').split('|').filter(Boolean);
+      if (!rest.length) {
+        const thumb = img.closest('.thumb');
+        if (thumb) thumb.innerHTML = `<div class="no-thumb"><i class="fas fa-image" style="font-size:28px;color:var(--muted);"></i></div>`;
+        return;
+      }
+      img.setAttribute('data-fb', rest.slice(1).join('|'));
+      img.src = rest[0];
+    }
+    // Preview BEFORE any download: YouTube gets a privacy-enhanced embed
+    // (no download starts, no upstream URL leaks — only the video id).
+    // Clicking again collapses back to the thumbnail.
+    function togglePreview(idx) {
+      const c = cardData[idx];
+      // 'error' must be allowed too: after a failed prepare the card sits
+      // in error state, and the old `!== 'ready'` guard silently ignored
+      // every later thumb click — the retry never even opened the modal
+      // (live: Soniya/Rajibul retry after the format error did nothing).
+      // startDownload already accepts 'error' and resets it to downloading.
+      if (!c || (c.status !== 'ready' && c.status !== 'error') || currentFormat === 'audio') return;
+      const thumb = document.getElementById(`card-${idx}`)?.querySelector('.thumb');
+      if (!thumb || thumb.querySelector('video.preview-video') || thumb.querySelector('.preview-preparing')) return;
+      if (thumb.classList.contains('previewing') && thumb.querySelector('iframe.preview-embed')) {
+        thumb.classList.remove('previewing');
+        thumb.innerHTML = thumb.dataset.origHtml || '';
+        return;
+      }
+      if (c.platform === 'youtube' && c.videoId) {
+        if (!thumb.dataset.origHtml) thumb.dataset.origHtml = thumb.innerHTML;
+        thumb.classList.add('previewing');
+        thumb.innerHTML = `<button class="preview-close" onclick="event.stopPropagation();togglePreview(${idx})" aria-label="Close preview">✕</button><iframe class="preview-embed" src="https://www.youtube-nocookie.com/embed/${esc(c.videoId)}?autoplay=1&rel=0" title="${esc(c.title || 'Video preview')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+        return;
+      }
+      const directFmt = (c.formats || []).find(f => f.directUrl);
+      if (directFmt) {
+        if (!thumb.dataset.origHtml) thumb.dataset.origHtml = thumb.innerHTML;
+        thumb.classList.add('previewing');
+        thumb.innerHTML = `<button class="preview-close" onclick="event.stopPropagation();togglePreview(${idx})" aria-label="Close preview">✕</button><video class="preview-video" controls autoplay preload="metadata" playsinline ${c.thumbnail ? `poster="${esc(c.thumbnail)}"` : ''} src="${esc(directFmt.directUrl)}"></video>`;
+        const vid = thumb.querySelector('video.preview-video');
+        if (vid) {
+          vid.muted = false;
+          vid.volume = 1;
+          vid.addEventListener('play', function onFirstPlay() { vid.muted = false; vid.volume = 1; }, { once: true });
+        }
+        setDlStatus(idx, 'Preview ready — pick a quality to download');
+        return;
+      }
+      // Non-YouTube: no direct stream exists before prepare — the play
+      // button starts prepare for the lowest quality, only on this click.
+      // Show the preparing state ON THE THUMB immediately: the yt-dlp
+      // download takes ~9s, and with no feedback the click looked like a
+      // silent no-op (live FAIL 2). finishDownload's showPreview replaces
+      // the thumb (overlay included) with the <video> player; on error the
+      // overlay is removed and the status line explains.
+      if (c.formats && c.formats.length) {
+        const overlay = document.createElement('div');
+        overlay.className = 'preview-preparing';
+        overlay.innerHTML = '<span class="spin"></span> Preparing preview…';
+        thumb.appendChild(overlay);
+        setDlStatus(idx, 'Preparing preview…');
+        const lowest = c.formats[c.formats.length - 1];
+        // Preview-only: prepare the lowest quality to play it, but do NOT
+        // download the file and do NOT mark the quality row as downloaded
+        // (live FAIL: thumb click used to show "Download started ✓").
+        startDownload(idx, lowest.id, true);
+      }
+    }
+    function clearPreviewPreparing(idx) {
+      const thumb = document.getElementById(`card-${idx}`)?.querySelector('.thumb');
+      const ov = thumb?.querySelector('.preview-preparing');
+      if (ov) ov.remove();
+    }
+    function friendlyError(err) {
+      if (err.includes('Unsupported URL')) return 'This URL is not supported';
+      if (err.includes('Video unavailable')) return 'Video is unavailable or private';
+      if (err.includes('Private video')) return 'This video is private';
+      if (err.includes('HTTP Error 403')) return 'Access denied by the platform';
+      if (err.includes('HTTP Error 404')) return 'Video not found';
+      if (err.includes('copyright')) return 'Video blocked due to copyright';
+      if (err.includes('geo')) return 'Video not available in your region';
+      if (err.includes('timed out') || err.includes('Timed out')) return 'Request timed out — try again';
+      if (err.includes('network') || err.includes('Network')) return 'Network error — check your connection';
+      return err.length > 80 ? err.slice(0, 80) + '...' : err;
+    }
+    document.getElementById('urls').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); }
+    });
+    async function go() {
+      const urls = parseUrls(document.getElementById('urls').value);
+      if (!urls.length) return;
+      const btn = document.getElementById('goBtn');
+      const container = document.getElementById('cards');
+      btn.disabled = true;
+      // Fill, not spinner: the button fills left-to-right while the
+      // resolve runs (see .fetch-btn .fill). Driven by real elapsed time,
+      // easing toward 90% — the last 10% only lands when the resolve
+      // actually returns, so the button never fakes "done".
+      btn.classList.add('loading');
+      btn.innerHTML = '<span class="fill"><span class="fill-label">Loading…</span></span><span class="btn-label">Loading…</span>';
+      const fillEl = btn.querySelector('.fill');
+      const fillStart = performance.now();
+      let fillRaf = 0;
+      const tickFill = () => {
+        const t = (performance.now() - fillStart) / 1000;
+        const p = 90 * (1 - Math.exp(-t / 20)); // ~57% at 20s, ~85% at 60s
+        if (fillEl) fillEl.style.clipPath = `inset(0 ${(100 - p).toFixed(1)}% 0 0)`;
+        fillRaf = requestAnimationFrame(tickFill);
+      };
+      fillRaf = requestAnimationFrame(tickFill);
+      container.innerHTML = '';
+      cardData = [];
+      fetchGen += 1; // stale polls/downloads from the previous FETCH must stop writing here
+      for (let i = 0; i < urls.length; i++) {
+        if (urls[i].includes('list=')) {
+          try {
+            const res = await fetch('/api/playlist', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: urls[i] }),
+            });
+            const data = await res.json();
+            if (data.urls) {
+              urls.splice(i, 1, ...data.urls);
+            }
+          } catch (_) {}
+        }
+      }
+      for (let i = 0; i < urls.length; i++) {
+        const url = urls[i];
+        const idx = cardData.length;
+        cardData.push({ url, status: 'loading' });
+        renderCard(idx);
+        try {
+          const res = await fetch('/api/resolve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url }),
+          });
+          const data = await res.json();
+          if (data.error) {
+            cardData[idx] = { ...cardData[idx], status: 'info-error', error: data.error };
+          } else {
+            const formats = (data.formats || []).map(f => ({
+              id: f.formatId || f.id || f.quality,
+              label: f.label || f.quality || f.ext || 'Unknown',
+              size: f.size || fmtSize(f.filesize || f.filesizeApprox) || (f.bitrateKbps ? `${f.bitrateKbps} kbps` : ''),
+              ext: f.ext || 'mp4',
+              directUrl: f.directUrl || ''
+            }));
+            cardData[idx] = {
+              ...cardData[idx],
+              status: 'ready',
+              title: data.title || '',
+              videoId: data.videoId || extractVideoIdFromUrl(url),
+              thumbnail: data.thumbnail || '',
+              duration: data.durationSeconds ?? data.duration,
+              uploader: data.channel || data.uploader || '',
+              authorHandle: data.authorHandle || '',
+              authorUrl: data.authorUrl || '',
+              avatar: data.avatar || '',
+              followerCount: data.followerCount ?? null,
+              verified: data.verified === true,
+              viewCount: data.viewCount ?? null,
+              likeCount: data.likeCount ?? null,
+              commentCount: data.commentCount ?? null,
+              uploadDate: data.uploadDate || '',
+              platform: data.platform || '',
+              engine: data.engine || '',
+              tags: Array.isArray(data.tags) ? data.tags : [],
+              description: data.description || '',
+              formats: formats,
+              selectedFormatId: formats.length ? formats[0].id : null,
+              jobId: null,
+              filename: null,
+              downloadUrl: null,
+              transcriptCache: null
+            };
+            // Transcript prefetch (YouTube only): the click is instant
+            // later. Fire-and-forget — never blocks FETCH or the card.
+            if (cardData[idx].platform === 'youtube') prefetchTranscript(idx);
+          }
+        } catch (err) {
+          cardData[idx] = { ...cardData[idx], status: 'info-error', error: err.message };
+        }
+        renderCard(idx);
+      }
+      if (cardData.filter(c => c.status === 'ready').length > 1) {
+        renderDownloadAll();
+      }
+      // Resolve returned: fill to 100% for a beat, then reset the button.
+      cancelAnimationFrame(fillRaf);
+      if (fillEl) fillEl.style.clipPath = 'inset(0 0% 0 0)';
+      setTimeout(() => {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        btn.textContent = 'Fetch';
+      }, 250);
+    }
+    // Background transcript prefetch — fills c.transcriptCache so the
+    // Transcript button opens instantly. Silent on any failure.
+    async function prefetchTranscript(idx) {
+      const c = cardData[idx];
+      if (!c || c.transcriptCache) return;
+      try {
+        const res = await fetch('/api/transcript', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: c.url }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && Array.isArray(data.segments) && data.segments.length) {
+          c.transcriptCache = data.segments;
+        }
+      } catch (_) {}
+    }
+    function renderCard(idx) {
+      const c = cardData[idx];
+      let el = document.getElementById(`card-${idx}`);
+      if (!el) {
+        el = document.createElement('div');
+        el.id = `card-${idx}`;
+        el.className = 'result-card';
+        document.getElementById('cards').appendChild(el);
+      }
+      if (c.status === 'loading') {
+        el.className = 'result-card';
+        el.innerHTML = `<div class="top"><div class="thumb" style="background:var(--shimmer);background-size:200% 100%;animation:shimmer 1.4s linear infinite;"></div><div class="info"><div style="height:16px;width:70%;background:var(--shimmer);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:4px;margin-bottom:6px;"></div><div style="height:12px;width:40%;background:var(--shimmer);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:4px;"></div></div></div>`;
+        return;
+      }
+      if (c.status === 'info-error') {
+        el.className = 'result-card card-error';
+        el.innerHTML = `
+          <div class="top">
+            <div class="thumb"><div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--error);font-size:28px;"><i class="fas fa-exclamation-circle"></i></div></div>
+            <div class="info">
+              <div class="title" style="color:var(--error)">Could not fetch video</div>
+              <div class="card-error-msg">${esc(friendlyError(c.error || ''))}</div>
+              <div class="card-error-url">${esc(c.url)}</div>
+            </div>
+          </div>`;
+        return;
+      }
+      el.className = 'result-card';
+      const isAudio = currentFormat === 'audio';
+      let thumbHtml;
+      if (isAudio) {
+        thumbHtml = `<div class="no-thumb"><i class="fas fa-music" style="font-size:28px;color:var(--muted);"></i></div>`;
+      } else {
+        thumbHtml = thumbImgHtml(c);
+      }
+      // Preview before download: the thumb is a play button (YouTube embed,
+      // or prepare-on-click for other platforms). Audio cards have none.
+      const previewable = !isAudio && c.formats && c.formats.length > 0;
+      const playBadge = previewable
+        ? `<div class="play-badge"><span><i class="fas fa-play"></i></span></div>`
+        : '';
+      let metaParts = [];
+      if (c.uploader) metaParts.push(`<span><i class="far fa-user"></i> ${esc(c.uploader)}</span>`);
+      if (c.duration) metaParts.push(`<span><i class="far fa-clock"></i> ${fmtDur(c.duration)}</span>`);
+      if (metaParts.length === 0) metaParts.push(`<span><i class="fab fa-youtube"></i> Media</span>`);
+      // Hashtag chips — only when the source actually gave tags (never fake).
+      const tagsHtml = (c.tags && c.tags.length)
+        ? `<div class="tags">${c.tags.slice(0, 8).map(t => `<span class="tag">#${esc(String(t).replace(/^#/, ''))}</span>`).join('')}</div>`
+        : '';
+      // Author row: avatar (photo or initials) + name/handle/followers.
+      // Only the fields the resolver actually returned are shown.
+      const authorHtml = c.uploader
+        ? `<div class="author-row">${avatarHtml(c)}<div style="min-width:0;"><div class="author-name">${esc(c.uploader)}${c.verified ? '<span class="verified" title="Verified">✓</span>' : ''}</div><div class="author-sub">${c.authorHandle ? esc(c.authorHandle) : ''}${c.authorHandle && c.followerCount != null ? ' · ' : ''}${c.followerCount != null ? esc(fmtNum(c.followerCount)) + ' followers' : ''}</div></div></div>`
+        : '';
+      const statParts = [];
+      if (c.viewCount != null) statParts.push(`<span><i class="far fa-eye"></i> ${esc(fmtNum(c.viewCount))} views</span>`);
+      if (c.likeCount != null) statParts.push(`<span><i class="far fa-heart"></i> ${esc(fmtNum(c.likeCount))}</span>`);
+      if (c.commentCount != null) statParts.push(`<span><i class="far fa-comment"></i> ${esc(fmtNum(c.commentCount))}</span>`);
+      if (fmtDate(c.uploadDate)) statParts.push(`<span><i class="far fa-calendar"></i> ${esc(fmtDate(c.uploadDate))}</span>`);
+      const statsHtml = statParts.length ? `<div class="stats-row">${statParts.join('')}</div>` : '';
+      // Description, clamped to 2 lines with More/Less (never fake text).
+      const descText = (c.description || '').trim();
+      const descHtml = descText
+        ? `<div class="desc" id="desc-${idx}">${esc(descText)}</div><button class="desc-toggle" id="desc-toggle-${idx}" onclick="toggleDesc(${idx})">More</button>`
+        : '';
+      let qGrid = '';
+      if (c.formats && c.formats.length) {
+        const items = c.formats.map(f => {
+          const isActive = f.id === c.selectedFormatId;
+          const icon = isAudio ? 'fa-music' : 'fa-video';
+          const sizeHtml = f.size ? `<span class="size">${esc(f.size)}</span>` : '';
+          return `<div class="q-item idle${isActive ? ' active' : ''}" data-idx="${idx}" data-fid="${esc(f.id)}" onclick="startDownload(${idx}, '${esc(f.id)}')">
+            <div class="left">
+              <span class="icon"><i class="fas ${icon}"></i></span>
+              <span class="quality">${esc(f.label)}</span>
+              ${f.directUrl ? '<span class="direct-tag">Direct</span>' : ''}
+              ${sizeHtml}
+            </div>
+            <div class="right">
+              <div class="ring-container">
+                <svg viewBox="0 0 24 24">
+                  <circle class="ring-bg" cx="12" cy="12" r="10" />
+                  <circle class="ring-progress" cx="12" cy="12" r="10" />
+                </svg>
+                <span class="dl-icon"><i class="fas fa-arrow-down"></i></span>
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+        qGrid = `<div class="bottom"><div class="q-label"><i class="fas fa-download"></i> Click to Download</div><div class="q-grid">${items}</div></div>`;
+      } else {
+        qGrid = `<div class="bottom"><div class="q-label" style="color:var(--muted);font-size:11px;">No formats available</div></div>`;
+      }
+      el.innerHTML = `
+        <div class="top">
+          <div class="thumb${previewable ? ' previewable' : ''}"${previewable ? ` onclick="togglePreview(${idx})" title="Preview before download"` : ''}>${thumbHtml}${playBadge}</div>
+          <div class="info">
+            <div class="title">${esc(c.title || 'Untitled')}</div>
+            <div class="meta">${metaParts.join('')}</div>
+            ${authorHtml}
+            ${statsHtml}
+            ${descHtml}
+            ${tagsHtml}
+          </div>
+        </div>
+        ${qGrid}
+        <div class="dl-status" id="dl-status-${idx}"></div>
+        ${c.platform === 'youtube' ? `<div style="margin-top:12px;"><button class="dl-all-btn tr-btn" style="padding:9px 16px;font-size:0.72rem;" onclick="showTranscript(${idx})"><i class="fas fa-closed-captioning"></i> Transcript</button></div>` : ''}
+      `;
+    }
+    function toggleDesc(idx) {
+      const d = document.getElementById(`desc-${idx}`);
+      const b = document.getElementById(`desc-toggle-${idx}`);
+      if (!d || !b) return;
+      const open = d.classList.toggle('expanded');
+      b.textContent = open ? 'Less' : 'More';
+    }
+    function fmtTs(s) {
+      s = Math.max(0, Math.floor(s || 0));
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+    }
+    function segText(s) { return s.text || s.caption || s.content || ''; }
+    function segStart(s) { return s.start ?? s.offset ?? s.time ?? s.startTime ?? 0; }
+    function segEnd(s) { return s.end ?? s.endTime ?? (segStart(s) + (s.duration || 5)); }
+    function transcriptExport(segs, kind) {
+      if (kind === 'txt') return segs.map(s => `[${fmtTs(segStart(s))}] ${segText(s)}`).join('\n');
+      if (kind === 'csv') return 'start,end,text\n' + segs.map(s => `${segStart(s)},${segEnd(s)},"${segText(s).replace(/"/g, '""')}"`).join('\n');
+      const head = kind === 'vtt' ? 'WEBVTT\n\n' : '';
+      return head + segs.map((s, i) => {
+        const f = (t) => { const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = Math.floor(t % 60), ms = Math.floor((t % 1) * 1000); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(ms).padStart(3, '0')}`; };
+        return kind === 'vtt' ? `${f(segStart(s))} --> ${f(segEnd(s))}\n${segText(s)}` : `${i + 1}\n${f(segStart(s))} --> ${f(segEnd(s))}\n${segText(s)}`;
+      }).join('\n\n');
+    }
+    function downloadText(name, text) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    // Transcript rain card: lines drop in one by one (staggered, capped so
+    // a long transcript still finishes in ~1s), with search + Copy all +
+    // TXT/SRT/VTT/CSV pills. Prefetched segments render instantly.
+    function renderTranscriptCard(c, segs) {
+      const overlay = document.getElementById('modalOverlay');
+      const content = document.getElementById('modalContent');
+      const box = document.getElementById('modalBox');
+      box.classList.add('tr-modal');
+      window._trSegs = segs;
+      const base = (c.title || 'transcript').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 80) || 'transcript';
+      const lines = segs.map((s, i) => {
+        const delay = Math.min(i * 30, 900);
+        return `<div class="tr-line" style="animation-delay:${delay}ms"><span class="tr-ts">${fmtTs(segStart(s))}</span><span>${esc(segText(s))}</span></div>`;
+      }).join('');
+      content.innerHTML = `
+        <div class="modal-title">Transcript</div>
+        <div class="modal-sub">${esc(c.title || '')}</div>
+        <div class="tr-card">
+          <div class="tr-toolbar">
+            <input id="trSearch" class="tr-search" type="text" placeholder="Search transcript…" autocomplete="off">
+            <button class="tr-pill primary" onclick="copyTranscript(this)">Copy all</button>
+            <button class="tr-pill" onclick="downloadText('${esc(base)}.txt', transcriptExport(window._trSegs,'txt'))">TXT</button>
+            <button class="tr-pill" onclick="downloadText('${esc(base)}.srt', transcriptExport(window._trSegs,'srt'))">SRT</button>
+            <button class="tr-pill" onclick="downloadText('${esc(base)}.vtt', transcriptExport(window._trSegs,'vtt'))">VTT</button>
+            <button class="tr-pill" onclick="downloadText('${esc(base)}.csv', transcriptExport(window._trSegs,'csv'))">CSV</button>
+          </div>
+          <div class="tr-toolbar" style="border-bottom:none;padding-bottom:0;"><span class="tr-count" id="trCount">${segs.length} segments</span></div>
+          <div class="tr-lines" id="trLines">${lines}</div>
+        </div>
+        <button class="modal-close" onclick="closeModal()">Close</button>`;
+      const search = document.getElementById('trSearch');
+      search.addEventListener('input', () => {
+        const q = search.value.trim().toLowerCase();
+        let shown = 0;
+        document.querySelectorAll('#trLines .tr-line').forEach(el => {
+          const hit = !q || el.textContent.toLowerCase().includes(q);
+          el.classList.toggle('hidden', !hit);
+          if (hit) shown += 1;
+        });
+        document.getElementById('trCount').textContent = q
+          ? `${shown} of ${segs.length} segments`
+          : `${segs.length} segments`;
+      });
+      overlay.classList.add('active');
+    }
+    function copyTranscript(btn) {
+      const text = transcriptExport(window._trSegs || [], 'txt');
+      const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy all'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, () => downloadText('transcript.txt', text));
+      } else {
+        downloadText('transcript.txt', text);
+        done();
+      }
+    }
+    async function showTranscript(idx) {
+      const c = cardData[idx];
+      const overlay = document.getElementById('modalOverlay');
+      const content = document.getElementById('modalContent');
+      overlay.classList.add('active');
+      if (c.transcriptCache && c.transcriptCache.length) {
+        renderTranscriptCard(c, c.transcriptCache);
+        return;
+      }
+      content.innerHTML = `<div class="modal-title">Transcript</div><div class="modal-sub">${esc(c.title || '')}</div><div class="modal-body"><p><span class="spin"></span> Loading…</p></div><button class="modal-close" onclick="closeModal()">Close</button>`;
+      try {
+        const res = await fetch('/api/transcript', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: c.url }),
+        });
+        const data = await res.json();
+        if (data.error || !Array.isArray(data.segments) || !data.segments.length) {
+          content.querySelector('.modal-body').innerHTML = `<p>${esc(data.error || 'No transcript available for this video.')}</p>`;
+          return;
+        }
+        c.transcriptCache = data.segments;
+        renderTranscriptCard(c, data.segments);
+      } catch (err) {
+        content.querySelector('.modal-body').innerHTML = `<p>${esc(err.message || 'Failed to fetch the transcript.')}</p>`;
+      }
+    }
+    function renderDownloadAll() {
+      const existing = document.getElementById('dl-all-bar');
+      if (existing) existing.remove();
+      const bar = document.createElement('div');
+      bar.id = 'dl-all-bar';
+      bar.className = 'dl-all-bar';
+      bar.innerHTML = `<button class="dl-all-btn" onclick="dlAll()">Download All</button>`;
+      document.getElementById('cards').appendChild(bar);
+    }
+    function getQItem(idx, fid) {
+      const el = document.getElementById(`card-${idx}`);
+      if (!el) return null;
+      return el.querySelector(`.q-item[data-idx="${idx}"][data-fid="${fid}"]`);
+    }
+    function getRing(el) {
+      if (!el) return null;
+      return el.querySelector('.ring-progress');
+    }
+    function getIcon(el) {
+      if (!el) return null;
+      return el.querySelector('.dl-icon i');
+    }
+    function resetQItem(el) {
+      if (!el) return;
+      el.classList.remove('downloading', 'done', 'error');
+      el.classList.add('idle');
+      const ring = getRing(el);
+      if (ring) {
+        ring.style.strokeDashoffset = '62.8';
+        ring.classList.remove('done', 'error');
+      }
+      const icon = getIcon(el);
+      if (icon) icon.className = 'fas fa-arrow-down';
+    }
+    const DIRECT_MAX_BYTES = 200 * 1024 * 1024;
+    async function downloadDirect(idx, fmt) {
+      const c = cardData[idx];
+      const gen = fetchGen;
+      const el = getQItem(idx, fmt.id);
+      const ring = getRing(el);
+      const icon = getIcon(el);
+      setDlStatus(idx, 'Downloading…');
+      try {
+        const res = await fetch(fmt.directUrl);
+        if (!res.ok || !res.body) throw new Error('Direct download failed');
+        const total = Number(res.headers.get('content-length')) || 0;
+        if (total > DIRECT_MAX_BYTES) throw new Error('File too large for direct download');
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (gen !== fetchGen) return;
+          chunks.push(value);
+          received += value.length;
+          if (received > DIRECT_MAX_BYTES) throw new Error('File too large for direct download');
+          if (total) {
+            const p = Math.min(100, received / total * 100);
+            if (ring) ring.style.strokeDashoffset = 62.8 - (62.8 * p / 100);
+            setDlStatus(idx, `Downloading… ${Math.round(p)}%`);
+          }
+        }
+        const blob = new Blob(chunks, { type: fmt.ext === 'mp3' ? 'audio/mpeg' : 'video/mp4' });
+        const name = ((c.title || 'video').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 100) || 'video') + '.' + (fmt.ext || 'mp4');
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+        if (gen !== fetchGen) return;
+        c.status = 'done';
+        setDlStatus(idx, 'Downloaded ✓', 'done');
+        if (el) {
+          el.classList.remove('downloading');
+          el.classList.add('done');
+          if (ring) { ring.style.strokeDashoffset = '0'; ring.classList.add('done'); }
+          if (icon) icon.className = 'fas fa-check';
+        }
+        setTimeout(() => {
+          if (gen !== fetchGen) return;
+          if (el) {
+            el.classList.remove('done');
+            el.classList.add('idle');
+            if (ring) { ring.style.strokeDashoffset = '62.8'; ring.classList.remove('done'); }
+            if (icon) icon.className = 'fas fa-arrow-down';
+          }
+        }, 3000);
+      } catch (err) {
+        if (gen !== fetchGen) return;
+        const dash = (c.formats || []).find(f => f.id !== fmt.id && !f.directUrl);
+        if (dash) {
+          c.status = 'ready';
+          c.error = null;
+          if (el) {
+            el.classList.remove('downloading');
+            el.classList.add('idle');
+            if (ring) { ring.style.strokeDashoffset = '62.8'; ring.classList.remove('done', 'error'); }
+            if (icon) icon.className = 'fas fa-arrow-down';
+          }
+          setDlStatus(idx, 'Direct download failed — trying server…');
+          startDownload(idx, dash.id);
+          return;
+        }
+        c.status = 'error';
+        c.error = err.message;
+        if (el) {
+          el.classList.remove('downloading');
+          el.classList.add('error');
+          if (ring) { ring.style.strokeDashoffset = '25'; ring.classList.add('error'); }
+          if (icon) icon.className = 'fas fa-times';
+        }
+        setDlStatus(idx, friendlyError(err.message || 'Direct download failed.'), 'error');
+      }
+    }
+    function startDownload(idx, formatId, previewOnly = false) {
+      const c = cardData[idx];
+      const gen = fetchGen; // stale FETCH guard — see the fetchGen note above
+      // Re-download must work: after a finished job c.status is 'done',
+      // and the old `!== 'ready'` guard silently ignored every later click
+      // (live FAIL 1 — 2nd/3rd click did nothing at all). 'downloading'
+      // is still blocked below via the ring class, so double-clicks are safe.
+      if (!c || (c.status !== 'ready' && c.status !== 'done' && c.status !== 'error')) return;
+      const el = getQItem(idx, formatId);
+      if (!el || el.classList.contains('downloading')) return;
+      // Preview-only (thumb click): prepare just to play — the quality row
+      // stays untouched (no downloading ring, no "Download started ✓" on
+      // ready, no file download). Only real quality clicks mark the row.
+      c.previewOnly = !!previewOnly;
+      if (!previewOnly) setDlStatus(idx, 'Preparing…');
+      const ring = getRing(el);
+      const icon = getIcon(el);
+      if (!previewOnly) {
+        const allItems = document.getElementById(`card-${idx}`)?.querySelectorAll('.q-item');
+        if (allItems) {
+          allItems.forEach(item => {
+            if (item !== el) {
+              resetQItem(item);
+              const ring = getRing(item);
+              if (ring) { ring.style.strokeDashoffset = '62.8'; ring.classList.remove('done', 'error'); }
+              const icon = getIcon(item);
+              if (icon) icon.className = 'fas fa-arrow-down';
+              item.classList.remove('downloading', 'done', 'error');
+              item.classList.add('idle');
+            }
+          });
+        }
+        resetQItem(el);
+        el.classList.remove('idle');
+        el.classList.add('downloading');
+        if (ring) ring.style.strokeDashoffset = '12';
+        if (icon) icon.className = 'fas fa-arrow-down';
+      }
+      c.selectedFormatId = formatId;
+      c.status = 'downloading';
+      c.error = null;
+      const fmt = (c.formats || []).find(f => f.id === formatId);
+      if (fmt && fmt.directUrl && !previewOnly) {
+        downloadDirect(idx, fmt);
+        return;
+      }
+      (async () => {
+        try {
+          const res = await fetch('/api/prepare', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: c.url,
+              format: currentFormat === 'audio' ? 'mp3' : formatId,
+              bitrate: '320',
+            }),
+          });
+          const data = await res.json();
+          // A new FETCH started while this prepare was in flight: the
+          // card at this idx now belongs to another URL — do not write
+          // this result (error, status, download) into it.
+          if (gen !== fetchGen) return;
+          if (data.error) {
+            c.status = 'error';
+            c.error = data.error;
+            c.previewOnly = false;
+            if (!previewOnly) {
+              el.classList.remove('downloading');
+              el.classList.add('error');
+              if (ring) { ring.style.strokeDashoffset = '25'; ring.classList.add('error'); }
+              if (icon) icon.className = 'fas fa-times';
+            }
+            clearPreviewPreparing(idx);
+            setDlStatus(idx, friendlyError(data.error), 'error');
+            return;
+          }
+          c.jobId = data.job;
+          if (data.status === 'ready' && data.downloadUrl) {
+            // Direct-link job — already ready, no polling needed.
+            c.downloadUrl = data.downloadUrl;
+            finishDownload(idx, formatId);
+            return;
+          }
+          pollDownload(idx, formatId);
+        } catch (err) {
+          if (gen !== fetchGen) return;
+          c.status = 'error';
+          c.error = err.message;
+          c.previewOnly = false;
+          if (!previewOnly) {
+            el.classList.remove('downloading');
+            el.classList.add('error');
+            if (ring) { ring.style.strokeDashoffset = '25'; ring.classList.add('error'); }
+            if (icon) icon.className = 'fas fa-times';
+          }
+          clearPreviewPreparing(idx);
+          setDlStatus(idx, friendlyError(err.message || 'Failed to prepare.'), 'error');
+        }
+      })();
+    }
+    // Video preview: ready job-er thumb-ta <video> player hoye jay. Src sudhu
+    // backend-er /api/download?job= (+&preview=1 — file delete hoy na, seek
+    // korleo cholbe). Direct format-er khetre src holo CDN URL — browser
+    // shorashori CDN theke play kore, Render file chhoy na.
+    function showPreview(idx) {
+      const c = cardData[idx];
+      if (!c || !c.downloadUrl || !c.downloadUrl.startsWith('/api/download?job=')) return false;
+      const thumb = document.getElementById(`card-${idx}`)?.querySelector('.thumb');
+      if (!thumb) return false;
+      thumb.classList.add('previewing');
+      thumb.innerHTML = `<video class="preview-video" controls preload="metadata" playsinline ${c.thumbnail ? `poster="${esc(c.thumbnail)}"` : ''} src="${esc(c.downloadUrl + '&preview=1')}"></video>`;
+      // Sound: the element is never muted (no `muted` attribute anywhere),
+      // but assert it anyway — on first play the volume must be up. A video
+      // with no audio track greys out the browser's volume control, which
+      // is how the silent-file bug looked ("mute disabled"); with the
+      // audio-requiring format spec + the post-download guard, the file
+      // behind this player always has an audio stream when the source does.
+      const vid = thumb.querySelector('video.preview-video');
+      if (vid) {
+        vid.muted = false;
+        vid.volume = 1;
+        vid.addEventListener('play', function onFirstPlay() { vid.muted = false; vid.volume = 1; }, { once: true });
+      }
+      return true;
+    }
+    // Preview-only finish (thumb click): show the player and leave the
+    // card ready to download. No "Download started ✓", no q-item check,
+    // and crucially NO saveCard — saveCard downloads (and the server then
+    // deletes) the temp file, so the video element's play request hit a
+    // deleted file -> "Unable to play media" (live FAIL b). The user
+    // downloads by clicking a quality row, which runs finishDownload.
+    function finishPreview(idx) {
+      const c = cardData[idx];
+      if (!c) return;
+      c.previewOnly = false;
+      c.status = 'ready';
+      setDlStatus(idx, 'Preview ready — pick a quality to download');
+      showPreview(idx);
+    }
+    function finishDownload(idx, formatId) {
+      const c = cardData[idx];
+      const gen = fetchGen; // stale FETCH guard — see the fetchGen note above
+      if (c && c.previewOnly) return finishPreview(idx);
+      const el = getQItem(idx, formatId);
+      const ring = getRing(el);
+      const icon = getIcon(el);
+      c.status = 'done';
+      setDlStatus(idx, 'Download started ✓', 'done');
+      c.filename = (c.title || 'video').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 100)
+        || 'video';
+      if (el) {
+        el.classList.remove('downloading');
+        el.classList.add('done');
+        if (ring) { ring.style.strokeDashoffset = '0'; ring.classList.add('done'); }
+        if (icon) icon.className = 'fas fa-check';
+      }
+      // Preview age, download pore: video element metadata fetch kore
+      // (?preview=1 — file delete hoy na), tarpor asol download chole.
+      // Metadata na ashle 4s-e timeout-e download atke thakbe na.
+      const isVideoJob = !!(c.downloadUrl && c.downloadUrl.startsWith('/api/download?job='));
+      if (isVideoJob && showPreview(idx)) {
+        const vid = document.getElementById(`card-${idx}`)?.querySelector('video.preview-video');
+        if (vid) {
+          let done = false;
+          const go = () => { if (!done) { done = true; saveCard(idx); } };
+          vid.addEventListener('loadedmetadata', go, { once: true });
+          vid.addEventListener('error', go, { once: true });
+          setTimeout(go, 4000);
+        } else saveCard(idx);
+      } else {
+        saveCard(idx);
+      }
+      setTimeout(() => {
+        if (gen !== fetchGen) return; // new FETCH: this row belongs to another URL now
+        if (el) {
+          el.classList.remove('done');
+          el.classList.add('idle');
+          if (ring) { ring.style.strokeDashoffset = '62.8'; ring.classList.remove('done'); }
+          if (icon) icon.className = 'fas fa-arrow-down';
+        }
+      }, 3000);
+    }
+    function pollDownload(idx, formatId) {
+      const c = cardData[idx];
+      const gen = fetchGen; // stale FETCH guard — see the fetchGen note above
+      const el = getQItem(idx, formatId);
+      if (!el) return;
+      const ring = getRing(el);
+      const icon = getIcon(el);
+      let progress = 0;
+      const iv = setInterval(async () => {
+        // A new FETCH started: this interval belongs to the old card —
+        // stop polling and never write its result into the new card.
+        if (gen !== fetchGen) { clearInterval(iv); return; }
+        try {
+          const res = await fetch(`/api/prepare?job=${c.jobId}`);
+          const data = await res.json();
+          if (gen !== fetchGen) { clearInterval(iv); return; }
+          if (!res.ok || data.error) throw new Error(data.error || 'Preparation failed.');
+          if (data.status === 'ready') {
+            clearInterval(iv);
+            c.downloadUrl = data.downloadUrl;
+            finishDownload(idx, formatId);
+          } else {
+            progress += Math.random() * 4 + 1;
+            if (progress > 90) progress = 90;
+            const offset = 62.8 - (62.8 * progress / 100);
+            if (ring) ring.style.strokeDashoffset = offset;
+            setDlStatus(idx, `Preparing… ${Math.round(progress)}%`);
+          }
+        } catch (err) {
+          clearInterval(iv);
+          if (gen !== fetchGen) return;
+          c.status = 'error';
+          c.error = err.message || 'Lost connection to server';
+          const wasPreview = c.previewOnly;
+          c.previewOnly = false;
+          if (el && !wasPreview) {
+            el.classList.remove('downloading');
+            el.classList.add('error');
+            if (ring) { ring.style.strokeDashoffset = '25'; ring.classList.add('error'); }
+            if (icon) icon.className = 'fas fa-times';
+          }
+          clearPreviewPreparing(idx);
+          setDlStatus(idx, friendlyError(c.error), 'error');
+        }
+      }, 1500);
+    }
+    function saveCard(idx) {
+      const c = cardData[idx];
+      if (!c.downloadUrl) return;
+      const a = document.createElement('a');
+      a.href = c.downloadUrl;
+      a.download = c.filename || '';
+      a.click();
+    }
+    async function dlAll() {
+      const btn = document.querySelector('.dl-all-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Downloading...'; }
+      for (let i = 0; i < cardData.length; i++) {
+        if (cardData[i].status === 'ready' && cardData[i].formats && cardData[i].formats.length) {
+          const fid = cardData[i].selectedFormatId || cardData[i].formats[0]?.id;
+          if (fid) {
+            await new Promise((resolve) => {
+              startDownload(i, fid);
+              const checkDone = setInterval(() => {
+                const c = cardData[i];
+                if (c.status === 'done' || c.status === 'error') {
+                  clearInterval(checkDone);
+                  resolve();
+                }
+              }, 300);
+            });
+          }
+        }
+      }
+      if (btn) { btn.disabled = false; btn.textContent = 'Download All'; }
+    }
+  </script>
+</body>
+</html>
+      

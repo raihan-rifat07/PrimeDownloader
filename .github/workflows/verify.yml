@@ -1,0 +1,36 @@
+# PrimeDownloader CI — real end-to-end verification on every push/PR.
+# Runs the same suites as local: `npm run verify` (live upstreams) and
+# `npm run ui-check` (Playwright desktop + mobile). The Playwright Chromium
+# install step is required: without it the browser launch fails on a bare
+# runner (the generators render via Playwright since the browser-rendering
+# change — same lesson as FakeSSMaker's red CI).
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # yt-dlp is checked by scripts/verify.js (availability + --version)
+      # and by the Dockerfile, so install the standalone binary first —
+      # same asset the Dockerfile uses (no Python needed).
+      - name: Install yt-dlp
+        run: |
+          curl -fL --retry 3 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o yt-dlp_linux
+          chmod +x yt-dlp_linux
+          sudo mv yt-dlp_linux /usr/local/bin/yt-dlp
+          yt-dlp --version
+      - run: npm run verify
+      - run: npm run ui-check

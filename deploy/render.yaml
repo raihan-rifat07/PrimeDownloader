@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: primedownloader
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: YTS_BASE_URL
+        value: https://ytsdownloader.com
+      - key: MAX_DURATION_SECONDS
+        value: "7200"
+      - key: YTDLP_TIMEOUT
+        value: "300"
+      - key: PRESSKIT_URL
+        sync: false

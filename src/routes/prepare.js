@@ -1,0 +1,615 @@
+const express = require('express');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const config = require('../../config');
+const yts = require('../services/ytsdownloader');
+const ytdlp = require('../services/ytdlp');
+const platforms = require('../services/platforms');
+const {
+  extractVideoId
+} = require('../utils/helpers');
+const {
+  getCachedResolve,
+  cacheResolve,
+  createJob,
+  getJob,
+  updateJob
+} = require('../utils/store');
+const router = express.Router();
+const INVALID_URL_ERROR = 'That does not look like a supported link. Paste a YouTube, TikTok, Instagram, Facebook, X or Pinterest link.';
+const MP3_BITRATES = ['128', '192', '320'];
+async function getResolveInfo(url, media, format) {
+  const videoId = extractVideoId(url);
+  if (!videoId) return null;
+  const key = `youtube:${videoId}:${media}`;
+  const wantsFormat = info => {
+    if (!info || !Array.isArray(info.formats)) return false;
+    if (media === 'audio') return info.formats.some(f => f.ext === 'mp3' || f.ext === 'm4a');
+    return info.formats.some(f => f.formatId === format || f.label === format || f.quality === format);
+  };
+  const cached = getCachedResolve(key);
+  if (cached && wantsFormat(cached)) return cached;
+  let winner = null;
+  try {
+    winner = await platforms.raceFirst(platforms.youtubeContenders(url, {
+      platform: 'youtube',
+      id: videoId
+    }, media), {
+      graceMs: config.raceYtdlpGraceMs
+    });
+  } catch (err) {
+    if (err instanceof yts.UpstreamError && err.status === 400) throw err;
+    winner = null;
+  }
+  if (winner && wantsFormat(winner)) {
+    const wrapped = {
+      platform: 'youtube',
+      ...winner
+    };
+    cacheResolve(key, wrapped);
+    return wrapped;
+  }
+  if (winner && winner.source === 'yt-dlp') {
+    const wrapped = {
+      platform: 'youtube',
+      ...winner
+    };
+    cacheResolve(key, wrapped);
+    return wrapped;
+  }
+  try {
+    const dl = await ytdlp.info(url);
+    if (dl && Array.isArray(dl.formats) && dl.formats.length > 0) {
+      const wrapped = {
+        platform: 'youtube',
+        ...dl
+      };
+      cacheResolve(key, wrapped);
+      return wrapped;
+    }
+  } catch (err) {
+    if (err instanceof yts.UpstreamError && err.status === 400) throw err;
+  }
+  const data = await yts.resolve(url, media);
+  const wrapped = {
+    platform: 'youtube',
+    source: 'ytsdownloader',
+    ...data
+  };
+  cacheResolve(key, wrapped);
+  return wrapped;
+}
+async function getDirectInfo(url, detected) {
+  const key = `${detected.platform}:${detected.id}`;
+  const cached = getCachedResolve(key);
+  if (cached) return cached;
+  const data = await platforms.resolveAny(url);
+  if (!data) return null;
+  cacheResolve(key, data);
+  return data;
+}
+function findYtdlpFormat(info, format) {
+  if (!Array.isArray(info.formats)) return null;
+  return info.formats.find(f => f.formatId === format) || info.formats.find(f => f.label === format || f.quality === format) || null;
+}
+function startYtdlpJob({
+  url,
+  media,
+  formatId,
+  title,
+  platform,
+  videoId,
+  bitrate,
+  hasAudio,
+  progressiveUrl
+}) {
+  const jobId = createJob({
+    type: 'ytdlp',
+    media,
+    url,
+    formatId: formatId || null,
+    title,
+    platform,
+    videoId,
+    bitrate: bitrate || null,
+    hasAudio: hasAudio === true,
+    progressiveUrl: progressiveUrl || null,
+    retryAttempted: false,
+    status: 'pending',
+    expiresAt: Date.now() + 30 * 60 * 1000
+  });
+  const {
+    child,
+    getError
+  } = ytdlp.startDownload({
+    jobId,
+    url,
+    media,
+    formatId,
+    title
+  });
+  child.on('close', async code => {
+    if (code === 0) {
+      const file = ytdlp.findFinishedFile(jobId, media);
+      await finishYtdlpFile(jobId, file, media, hasAudio);
+      return;
+    }
+    const errMsg = getError();
+    const job = getJob(jobId);
+    const canRetry = media !== 'audio' && job && job.progressiveUrl && !job.retryAttempted && /not available/i.test(errMsg);
+    if (canRetry) {
+      updateJob(jobId, {
+        retryAttempted: true
+      });
+      const file = path.join(os.tmpdir(), `ytd-${jobId}.mp4`);
+      try {
+        await ytdlp.fetchDirectMedia(job.progressiveUrl, file);
+        await finishYtdlpFile(jobId, file, media, hasAudio);
+      } catch {
+        updateJob(jobId, {
+          status: 'error',
+          error: errMsg
+        });
+      }
+      return;
+    }
+    updateJob(jobId, {
+      status: 'error',
+      error: errMsg
+    });
+  });
+  child.on('error', () => {
+    updateJob(jobId, {
+      status: 'error',
+      error: 'Failed to start the download.'
+    });
+  });
+  return jobId;
+}
+async function finishYtdlpFile(jobId, file, media, hasAudio) {
+  if (!file) {
+    updateJob(jobId, {
+      status: 'error',
+      error: 'Download completed but no file was found.'
+    });
+    return;
+  }
+  if (media !== 'audio' && hasAudio === true) {
+    let audio = null;
+    try {
+      audio = await ytdlp.fileHasAudio(file);
+    } catch {
+      audio = null;
+    }
+    if (audio === false) {
+      try {
+        fs.unlinkSync(file);
+      } catch {}
+      updateJob(jobId, {
+        status: 'error',
+        error: 'The downloaded file has no audio — please try again.'
+      });
+      return;
+    }
+  }
+  updateJob(jobId, {
+    status: 'done',
+    file
+  });
+}
+async function tryProgressiveRescue(jobId, job) {
+  const m = String(job.url || '').match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]{5,30})/);
+  if (!m) return null;
+  try {
+    const igprogressive = require('../services/igprogressive');
+    const prog = await igprogressive.fetchProgressiveUrl(m[1]);
+    if (!prog || !prog.url) return null;
+    const file = path.join(os.tmpdir(), `ytd-${jobId}.mp4`);
+    await ytdlp.fetchDirectMedia(prog.url, file, {
+      timeoutMs: 60000
+    });
+    let audio = null;
+    try {
+      audio = await ytdlp.fileHasAudio(file);
+    } catch {
+      audio = null;
+    }
+    if (audio === false) {
+      try {
+        fs.unlinkSync(file);
+      } catch {}
+      return null;
+    }
+    updateJob(jobId, {
+      status: 'done',
+      file
+    });
+    return {
+      job: jobId,
+      downloadUrl: `/api/download?job=${jobId}`
+    };
+  } catch {
+    return null;
+  }
+}
+async function tryProxyFallback(job) {
+  try {
+    const info = await platforms.resolveViaProxy(job.url);
+    if (!info || info.engine === 'ytdlp' || !info._direct || !Array.isArray(info.formats)) return null;
+    const isMedia = f => f && info._direct[f.formatId] && (job.media === 'audio' ? ['mp3', 'm4a'].includes(f.ext) : ['mp4', 'mov', 'webm'].includes(f.ext));
+    const pick = job.media === 'audio' ? info.formats.find(f => isMedia(f) && (f.ext === 'mp3' || f.formatId === 'music')) || info.formats.find(isMedia) : info.formats.find(f => isMedia(f) && f.formatId === 'nowm') || info.formats.find(isMedia);
+    const direct = pick && info._direct[pick.formatId];
+    if (!direct || !direct.url) return null;
+    const fbJobId = createJob({
+      type: 'direct',
+      platform: job.platform,
+      videoId: job.videoId,
+      url: job.url,
+      quality: pick.formatId,
+      title: info.title,
+      directUrl: direct.url,
+      filename: direct.filename,
+      contentType: direct.contentType,
+      referer: direct.referer || null,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      status: 'ready'
+    });
+    return {
+      job: fbJobId,
+      downloadUrl: `/api/download?job=${fbJobId}`
+    };
+  } catch {
+    return null;
+  }
+}
+function tryErrorFallback(jobId, job) {
+  const candidates = [];
+  if (job.platform === 'instagram' && job.media !== 'audio') {
+    candidates.push(tryProgressiveRescue(jobId, job));
+  }
+  candidates.push(tryProxyFallback(job));
+  if (candidates.length === 0) return Promise.resolve(null);
+  return new Promise(resolvePromise => {
+    let pending = candidates.length;
+    let settled = false;
+    candidates.forEach(p => {
+      Promise.resolve(p).then(v => {
+        if (settled) return;
+        if (v) {
+          settled = true;
+          resolvePromise(v);
+          return;
+        }
+        pending -= 1;
+        if (pending === 0) resolvePromise(null);
+      }).catch(() => {
+        if (settled) return;
+        pending -= 1;
+        if (pending === 0) resolvePromise(null);
+      });
+    });
+  });
+}
+function ytdlpDownloadUrl(jobId, media) {
+  return media === 'audio' ? `/api/mp3?job=${jobId}&bitrate=320` : `/api/download?job=${jobId}`;
+}
+router.post('/', async (req, res) => {
+  const {
+    url,
+    format,
+    bitrate
+  } = req.body || {};
+  const detected = platforms.detectPlatform(url);
+  if (!detected) return res.status(400).json({
+    error: INVALID_URL_ERROR
+  });
+  const videoId = detected.id;
+  if (detected.platform !== 'youtube') {
+    try {
+      const info = await getDirectInfo(url, detected);
+      if (!info) return res.status(400).json({
+        error: INVALID_URL_ERROR
+      });
+      if (info.engine === 'ytdlp') {
+        const isAudio = format === 'mp3';
+        let formatId = null;
+        if (!isAudio) {
+          const fmt = findYtdlpFormat(info, format);
+          if (!fmt) return res.status(400).json({
+            error: 'That format is not available for this link.'
+          });
+          formatId = fmt.formatId;
+        }
+        const jobId = startYtdlpJob({
+          url,
+          media: isAudio ? 'audio' : 'video',
+          formatId,
+          title: info.title,
+          platform: detected.platform,
+          videoId,
+          hasAudio: info.hasAudio === true,
+          progressiveUrl: info._progressiveUrl || null,
+          bitrate: isAudio ? MP3_BITRATES.includes(String(bitrate)) ? String(bitrate) : '320' : null
+        });
+        return res.json({
+          status: 'pending',
+          job: jobId
+        });
+      }
+      let fmt = null;
+      if (format === 'mp3') {
+        fmt = info.formats.find(f => f.ext === 'mp3') || null;
+      } else {
+        fmt = info.formats.find(f => f.formatId === format) || null;
+      }
+      if (!fmt) return res.status(400).json({
+        error: 'That format is not available for this link.'
+      });
+      const direct = info._direct && info._direct[fmt.formatId];
+      if (!direct || !direct.url) return res.status(502).json({
+        error: 'Download link not available. Please resolve the link again.'
+      });
+      const jobId = createJob({
+        type: 'direct',
+        platform: detected.platform,
+        videoId,
+        url,
+        quality: fmt.formatId,
+        title: info.title,
+        directUrl: direct.url,
+        filename: direct.filename,
+        contentType: direct.contentType,
+        referer: direct.referer || null,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        status: 'ready'
+      });
+      return res.json({
+        status: 'ready',
+        job: jobId,
+        downloadUrl: `/api/download?job=${jobId}`
+      });
+    } catch (err) {
+      if (err instanceof yts.UpstreamError) return res.status(err.status).json({
+        error: err.message
+      });
+      return res.status(502).json({
+        error: 'Failed to prepare the download.'
+      });
+    }
+  }
+  const isAudio = format === 'mp3';
+  const chosenBitrate = isAudio ? MP3_BITRATES.includes(String(bitrate)) ? String(bitrate) : '320' : null;
+  try {
+    const info = await getResolveInfo(url, isAudio ? 'audio' : 'video', format);
+    if (!info) return res.status(400).json({
+      error: INVALID_URL_ERROR
+    });
+    if (info.engine === 'ytdlp') {
+      let formatId = null;
+      if (!isAudio) {
+        const fmt = findYtdlpFormat(info, format);
+        if (!fmt) return res.status(400).json({
+          error: 'That format is not available for this video.'
+        });
+        formatId = fmt.formatId;
+      }
+      const jobId = startYtdlpJob({
+        url,
+        media: isAudio ? 'audio' : 'video',
+        formatId,
+        title: info.title,
+        platform: 'youtube',
+        videoId,
+        hasAudio: info.hasAudio === true,
+        progressiveUrl: info._progressiveUrl || null,
+        bitrate: chosenBitrate
+      });
+      return res.json({
+        status: 'pending',
+        job: jobId
+      });
+    }
+    if (info.source === 'mediadl' && info._direct) {
+      let fmt = null;
+      if (isAudio) {
+        fmt = (info.formats || []).find(f => f.ext === 'mp3' || f.ext === 'm4a') || null;
+      } else {
+        fmt = (info.formats || []).find(f => f.formatId === format || f.label === format || f.quality === format) || null;
+      }
+      const direct = fmt && info._direct[fmt.formatId];
+      if (direct && direct.url) {
+        const jobId = createJob({
+          type: 'direct',
+          platform: 'youtube',
+          videoId,
+          url,
+          quality: fmt.formatId,
+          title: info.title,
+          directUrl: direct.url,
+          filename: direct.filename,
+          contentType: direct.contentType,
+          referer: direct.referer || null,
+          expiresAt: Date.now() + 10 * 60 * 1000,
+          status: 'ready'
+        });
+        return res.json({
+          status: 'ready',
+          job: jobId,
+          downloadUrl: `/api/download?job=${jobId}`
+        });
+      }
+    }
+    let fmt = null;
+    if (!isAudio) {
+      fmt = (info.formats || []).find(f => f.formatId === format || f.label === format || f.quality === format) || null;
+      if (!fmt) return res.status(400).json({
+        error: 'That format is not available for this video.'
+      });
+    }
+    const result = isAudio ? await yts.prepareAndWait('audio', {
+      videoId,
+      title: info.title,
+      artist: info.channel
+    }) : await yts.prepareAndWait('video', {
+      videoId,
+      formatId: fmt.formatId
+    });
+    if (!result.ready) {
+      const jobId = createJob({
+        type: isAudio ? 'audio' : 'video',
+        videoId,
+        quality: isAudio ? 'mp3' : fmt.formatId,
+        bitrate: chosenBitrate,
+        title: info.title,
+        artist: info.channel,
+        ytsJobToken: result.job,
+        status: 'pending'
+      });
+      return res.json({
+        status: 'pending',
+        job: jobId
+      });
+    }
+    const jobId = createJob({
+      type: isAudio ? 'audio' : 'video',
+      videoId,
+      quality: isAudio ? 'mp3' : fmt.formatId,
+      bitrate: chosenBitrate,
+      title: info.title,
+      artist: info.channel,
+      ytsToken: result.token,
+      ytsUrl: result.url || null,
+      expiresAt: result.expiresAt,
+      status: 'ready'
+    });
+    return res.json({
+      status: 'ready',
+      job: jobId,
+      downloadUrl: isAudio ? `/api/mp3?job=${jobId}&bitrate=${chosenBitrate}` : `/api/download?job=${jobId}`
+    });
+  } catch (err) {
+    if (err instanceof yts.UpstreamError) return res.status(err.status).json({
+      error: err.message
+    });
+    res.status(502).json({
+      error: 'Failed to prepare the download.'
+    });
+  }
+});
+router.get('/', async (req, res) => {
+  const job = getJob(req.query.job);
+  if (!job) return res.status(404).json({
+    error: 'Job not found. Please prepare again.'
+  });
+  if (job.type === 'ytdlp') {
+    if (job.status === 'done') {
+      if (job.fallbackJob) {
+        return res.json({
+          status: 'ready',
+          job: job.fallbackJob,
+          downloadUrl: `/api/download?job=${job.fallbackJob}`,
+          fallback: 'proxy'
+        });
+      }
+      return res.json({
+        status: 'ready',
+        job: req.query.job,
+        downloadUrl: job.media === 'audio' ? `/api/mp3?job=${req.query.job}&bitrate=${job.bitrate || '320'}` : `/api/download?job=${req.query.job}`
+      });
+    }
+    if (job.status === 'error') {
+      if (job.platform && job.platform !== 'youtube') {
+        if (job.fallbackJob) {
+          return res.json({
+            status: 'ready',
+            job: job.fallbackJob,
+            downloadUrl: `/api/download?job=${job.fallbackJob}`,
+            fallback: 'proxy'
+          });
+        }
+        if (job.fallbackPending) {
+          return res.json({
+            status: 'pending',
+            job: req.query.job
+          });
+        }
+        if (!job.fallbackAttempted) {
+          updateJob(req.query.job, {
+            fallbackAttempted: true,
+            fallbackPending: true
+          });
+          const saved = await tryErrorFallback(req.query.job, job);
+          if (saved) {
+            updateJob(req.query.job, {
+              fallbackPending: false,
+              fallbackJob: saved.job
+            });
+            return res.json({
+              status: 'ready',
+              job: saved.job,
+              downloadUrl: saved.downloadUrl,
+              fallback: 'proxy'
+            });
+          }
+          updateJob(req.query.job, {
+            fallbackPending: false
+          });
+        }
+      }
+      return res.status(502).json({
+        error: job.error || 'Download failed.'
+      });
+    }
+    return res.json({
+      status: 'pending',
+      job: req.query.job
+    });
+  }
+  if (job.status === 'ready') {
+    return res.json({
+      status: 'ready',
+      job: req.query.job,
+      downloadUrl: job.type === 'audio' ? `/api/mp3?job=${req.query.job}&bitrate=${job.bitrate || '320'}` : `/api/download?job=${req.query.job}`
+    });
+  }
+  try {
+    const polled = await yts.pollPrepare(job.ytsJobToken);
+    if (polled.status === 'ready') {
+      const normalized = job.type === 'audio' ? {
+        token: polled.token,
+        expiresAt: polled.expiresAt
+      } : {
+        token: polled.job,
+        url: polled.url,
+        expiresAt: require('../utils/helpers').decodeTokenExpiry(polled.job)
+      };
+      updateJob(req.query.job, {
+        status: 'ready',
+        ytsToken: normalized.token,
+        ytsUrl: normalized.url || null,
+        expiresAt: normalized.expiresAt || Date.now() + 10 * 60 * 1000
+      });
+      return res.json({
+        status: 'ready',
+        job: req.query.job,
+        downloadUrl: job.type === 'audio' ? `/api/mp3?job=${req.query.job}&bitrate=${job.bitrate || '320'}` : `/api/download?job=${req.query.job}`
+      });
+    }
+    if (polled.status === 'failed') return res.status(502).json({
+      error: polled.error || 'Preparation failed.'
+    });
+    return res.json({
+      status: 'pending',
+      job: req.query.job
+    });
+  } catch (err) {
+    if (err instanceof yts.UpstreamError) return res.status(err.status).json({
+      error: err.message
+    });
+    res.status(502).json({
+      error: 'Failed to check the job.'
+    });
+  }
+});
+module.exports = router;
