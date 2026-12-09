@@ -5,6 +5,7 @@ const {
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const platforms = require('../src/services/platforms');
 const YT_URL = 'https://youtu.be/0CVhCf-73lU';
 const YT_TITLE = 'Parking Lot Mishap | CID Movies | 5 Dec 2026';
 const YT_SHORT_URL = 'https://youtu.be/dQw4w9WgXcQ';
@@ -537,6 +538,12 @@ async function main() {
       check('platforms.js races MEDIA_DL_API FIRST (before videodropper, tier main)', platformsSrc.indexOf('mediadl.resolve') !== -1 && platformsSrc.indexOf('mediadl.resolve') < platformsSrc.indexOf('videodropper.resolve') && platformsSrc.includes("name: 'mediadl'") && platformsSrc.includes("tier: 'main'"));
       check('config has mediadl/mattw defaults (backend, key foo1, 20s mediadl / 10s ytinfo budgets)', fs.readFileSync(path.join(__dirname, '..', 'config', 'index.js'), 'utf8').includes("mediadlBackendUrl: (process.env.MEDIADL_BACKEND_URL || 'https://backend1.tioo.eu.org')") && fs.readFileSync(path.join(__dirname, '..', 'config', 'index.js'), 'utf8').includes("mattwApiKey: process.env.MATTW_API_KEY || 'foo1'") && fs.readFileSync(path.join(__dirname, '..', 'config', 'index.js'), 'utf8').includes('raceMediadlTimeoutMs: Number(process.env.RACE_MEDIADL_TIMEOUT_MS || 20000)') && fs.readFileSync(path.join(__dirname, '..', 'config', 'index.js'), 'utf8').includes('raceYtinfoTimeoutMs: Number(process.env.RACE_YTINFO_TIMEOUT_MS || 10000)'));
       check('resolve.js YouTube branch strips _direct + prepare.js serves mediadl direct jobs', fs.readFileSync(path.join(__dirname, '..', 'src', 'routes', 'resolve.js'), 'utf8').includes('platforms.stripInternal(wrapped)') && fs.readFileSync(path.join(__dirname, '..', 'src', 'routes', 'prepare.js'), 'utf8').includes("info.source === 'mediadl'"));
+      const thinWin = { platform: 'youtube', source: 'ytsdownloader', title: 'T', formats: [{ formatId: '360p', quality: '360p', ext: 'mp4', label: '360p' }], hasAudio: true, _direct: { '360p': { url: 'https://x/360.mp4' } } };
+      const fullList = { platform: 'youtube', source: 'yt-dlp', title: 'T', formats: [{ formatId: '401', quality: '2160p', ext: 'mp4', label: '2160p' }, { formatId: '400', quality: '1440p', ext: 'mp4', label: '1440p' }, { formatId: '399', quality: '1080p', ext: 'mp4', label: '1080p' }, { formatId: '396', quality: '360p', ext: 'mp4', label: '360p' }, { formatId: '140', quality: 'Audio', ext: 'm4a', label: 'Audio' }], hasAudio: true };
+      const merged = platforms.mergeYoutubeFormats(thinWin, fullList);
+      check('mergeYoutubeFormats: all qualities together, 2160p first, thin 360p direct kept, no dup', merged.formats.map(f => f.quality).join(',') === '2160p,1440p,1080p,360p,Audio' && merged.source === 'ytsdownloader' && merged._direct && merged._direct['360p'].url === 'https://x/360.mp4');
+      check('resolve.js YouTube branch uses resolveYoutubeMerged (all qualities in one response)', fs.readFileSync(path.join(__dirname, '..', 'src', 'routes', 'resolve.js'), 'utf8').includes('platforms.resolveYoutubeMerged'));
+      check('config has yt-dlp merge cap (RACE_YTDLP_MERGE_CAP_MS, default 30000)', fs.readFileSync(path.join(__dirname, '..', 'config', 'index.js'), 'utf8').includes('raceYtdlpMergeCapMs: Number(process.env.RACE_YTDLP_MERGE_CAP_MS || 30000)'));
     }
     {
       let mwOutcome = '';
@@ -629,6 +636,18 @@ async function main() {
         outcome = /(blocked from this server|unreachable)/i.test(e.message || '') ? `blocked: ${String(e.message).slice(0, 50)}` : `error: ${(e.message || '').slice(0, 50)}`;
       }
       check('dramabox search live: resolves or fails fast (blocked from this server)', (outcome === 'resolved' || outcome.startsWith('blocked:')) && Date.now() - t0 < 30000, `${outcome} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+    }
+    {
+      const t0 = Date.now();
+      let outcome = '';
+      try {
+        const out = await platforms.resolveYoutubeMerged('https://youtu.be/0wTlniZRYXA', { platform: 'youtube', id: '0wTlniZRYXA' }, 'video', { ytdlpCapMs: 30000 });
+        const heights = (out.formats || []).map(f => f.quality).filter(Boolean);
+        outcome = heights.includes('1080p') && heights.length >= 3 ? `merged: ${heights.join(',')}` : `thin: ${heights.join(',')}`;
+      } catch (e) {
+        outcome = e.status === 502 || e.status === 504 ? 'fail-soft' : `error: ${(e.message || '').slice(0, 50)}`;
+      }
+      check('youtube merged resolve live: all qualities in one response (1080p+ present) or fail-soft', (outcome.startsWith('merged:') || outcome === 'fail-soft') && Date.now() - t0 < 60000, `${outcome} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
     }
     check('igprogressive.js exists: raw-https sequence + video_versions parser', fs.existsSync(path.join(__dirname, '..', 'src', 'services', 'igprogressive.js')) && fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'igprogressive.js'), 'utf8').includes('video_versions') && fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'igprogressive.js'), 'utf8').includes('node:https'));
     check('ytdlp.js info() does NOT await the reel-page progressive fetch (fast resolve)', ytdlpSrc.includes('fillMissingProgressive') && ytdlpSrc.includes("require('./igprogressive')") && !/await fillMissingProgressive\(normalized, url\)/.test(ytdlpSrc));

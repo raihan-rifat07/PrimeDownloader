@@ -32,6 +32,7 @@ const config = {
   raceProxyTimeoutMs: Number(process.env.RACE_PROXY_TIMEOUT_MS || 10000),
   raceNewProviderTimeoutMs: Number(process.env.RACE_NEW_PROVIDER_TIMEOUT_MS || 30000),
   raceYtdlpGraceMs: Number(process.env.RACE_YTDLP_GRACE_MS || 8000),
+  raceYtdlpMergeCapMs: Number(process.env.RACE_YTDLP_MERGE_CAP_MS || 30000),
   upstreamTimeoutMs: Number(process.env.UPSTREAM_TIMEOUT_MS || 60000),
   ytdlpBin: process.env.YTDLP_BIN || '',
   maxDurationSeconds: Number(process.env.MAX_DURATION_SECONDS || 10800),

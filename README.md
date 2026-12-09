@@ -78,7 +78,7 @@ one slow upstream can never drag a resolve to 30–60s:
 
 One deliberate exception to first-success-wins: a thin proxy win (e.g. instapdown's direct MP4, which is video-only — no audio track) waits up to `RACE_YTDLP_GRACE_MS` (20s from race start) for yt-dlp, whose merged file has sound + full metadata. Main upstreams win outright. So the race stays fast (worst case = grace) and never serves a silent file when the sounding one was seconds away.
 
-YouTube: mattw.io info (YT_VDOINFO engine) + MEDIA_DL_API (480p MP4 + MP3) + yt-dlp race in parallel — priority yt-dlp > MEDIA_DL_API > ytsdownloader.com. mattw enriches whichever wins with real views/likes/comments/published date. Once MEDIA_DL_API has formats in hand, yt-dlp gets only a 12s grace (it hangs to its 30s cap on Render's bot-check). A yt-dlp 400 (e.g. video too long) is still passed through.
+YouTube: mattw.io info (YT_VDOINFO engine) + MEDIA_DL_API (480p MP4 + MP3) + yt-dlp race in parallel — priority yt-dlp > MEDIA_DL_API > ytsdownloader.com. mattw enriches whichever wins with real views/likes/comments/published date. The first winner is served only after yt-dlp's full format list is merged in (up to a 30s cap), so the card shows all qualities at once instead of a thin 360p-only win. A yt-dlp 400 (e.g. video too long) is still passed through.
 
 The UI is the original PrimeDownloader single-page UI (dark/light theme, quality grid, Download All) — PrimeDownloader was the user's own Flask + yt-dlp project, ported to Node and merged into this repo on 2026-12-07.
 
@@ -111,7 +111,7 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 
 | Platform | Race (first success wins) |
 |---|---|---|
-| YouTube | yt-dlp direct | ytsdownloader.com → freeapi.pro |
+| YouTube | yt-dlp direct (full qualities merged into the first win, 30s cap) | ytsdownloader.com → freeapi.pro |
 | TikTok | yt-dlp direct | tikwm.com (no-watermark + music) → freeapi.pro |
 | Instagram | VideoDropper → Snapgram (token-gated) → yt-dlp → instapdown.com | freeapi.pro |
 | Facebook | VideoDropper → yt-dlp → savereelsfast.com (**50/day per server IP**) | freeapi.pro |
@@ -166,7 +166,7 @@ flowchart TD
 ### Request Lifecycle
 
 1. The browser sends a URL to `POST /api/resolve`.
-2. The backend races the main upstreams (MEDIA_DL_API first, then VideoDropper, Snapgram), yt-dlp (`--no-playlist -j`) and the platform's proxy upstream in parallel — first success wins; each has a short timeout (10s main/proxy, yt-dlp self-limits at 30s). If the whole race fails, freeapi.pro is tried once. Repeat resolves hit the 10-min cache. YouTube instead races mattw.io info + MEDIA_DL_API (480p MP4 + MP3) + yt-dlp in parallel (priority yt-dlp > MEDIA_DL_API > yts), with a 12s yt-dlp grace once MEDIA_DL_API has formats.
+2. The backend races the main upstreams (MEDIA_DL_API first, then VideoDropper, Snapgram), yt-dlp (`--no-playlist -j`) and the platform's proxy upstream in parallel — first success wins; each has a short timeout (10s main/proxy, yt-dlp self-limits at 30s). If the whole race fails, freeapi.pro is tried once. Repeat resolves hit the 10-min cache. YouTube instead races mattw.io info + MEDIA_DL_API (480p MP4 + MP3) + yt-dlp in parallel, then merges yt-dlp's full format list into the first winner (up to a 30s cap) so all qualities arrive together in one response.
 3. `POST /api/prepare` starts a background download job (yt-dlp) or prepares a server-side direct link (proxy). The client polls `GET /api/prepare?job=` until ready.
 4. `GET /api/download?job=` serves the finished file — yt-dlp files come from the server temp dir and are deleted after serving; proxy files are streamed, never buffered.
 5. If a yt-dlp download fails mid-way (e.g. a TikTok CDN read timeout), non-YouTube jobs fall back once to the proxy direct-link path — the poll returns `ready` with `fallback: 'proxy'` instead of a 502.

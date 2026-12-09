@@ -385,6 +385,105 @@ function youtubeContenders(url, detected, kind) {
     }
   }];
 }
+function formatHeight(f) {
+  const m = /(\d{3,4})p/.exec(String((f && f.quality) || ''));
+  if (m) return parseInt(m[1], 10);
+  return 0;
+}
+function mergeYoutubeFormats(base, full) {
+  const seenVideo = new Set();
+  const seenOther = new Set();
+  const formats = [];
+  const push = f => {
+    if (!f || typeof f !== 'object') return;
+    const h = formatHeight(f);
+    if (h > 0) {
+      if (seenVideo.has(h)) return;
+      seenVideo.add(h);
+    } else {
+      const key = String(f.formatId || f.quality || '');
+      if (seenOther.has(key)) return;
+      seenOther.add(key);
+    }
+    formats.push(f);
+  };
+  (base.formats || []).forEach(push);
+  (full.formats || []).forEach(push);
+  const videos = formats.filter(f => formatHeight(f) > 0).sort((a, b) => formatHeight(b) - formatHeight(a));
+  const rest = formats.filter(f => formatHeight(f) === 0);
+  const directs = {};
+  for (const src of [base, full]) {
+    if (src._direct) for (const [k, v] of Object.entries(src._direct)) if (!directs[k]) directs[k] = v;
+  }
+  const out = {
+    ...base,
+    formats: [...videos, ...rest],
+    hasAudio: base.hasAudio === true || full.hasAudio === true
+  };
+  if (Object.keys(directs).length) out._direct = directs;
+  if (!out.title && full.title) out.title = full.title;
+  if (!out.thumbnail && full.thumbnail) out.thumbnail = full.thumbnail;
+  if (out.durationSeconds == null && full.durationSeconds != null) out.durationSeconds = full.durationSeconds;
+  if (out.viewCount == null && full.viewCount != null) out.viewCount = full.viewCount;
+  return out;
+}
+async function resolveYoutubeMerged(url, detected, kind, {
+  ytdlpCapMs = 30000
+} = {}) {
+  const contenders = youtubeContenders(url, detected, kind);
+  const byName = new Map();
+  const errors = [];
+  let first = null;
+  let ytdlpSettled = false;
+  let allSettled = false;
+  let notify;
+  const doneP = new Promise(r => {
+    notify = r;
+  });
+  const capTimer = setTimeout(() => {
+    if (first) notify();
+  }, ytdlpCapMs);
+  const hardTimer = setTimeout(() => notify(), Math.max(ytdlpCapMs, 60000));
+  let remaining = contenders.length;
+  const check = () => {
+    if (first && (ytdlpSettled || allSettled)) notify();
+  };
+  for (const c of contenders) {
+    Promise.resolve().then(() => c.run()).then(value => {
+      remaining -= 1;
+      const ok = value && Array.isArray(value.formats) && value.formats.length > 0;
+      if (ok) {
+        byName.set(c.name, value);
+        if (!first) first = value;
+        if (c.name === 'ytdlp') ytdlpSettled = true;
+      } else {
+        errors.push({
+          name: c.name,
+          err: new UpstreamError(502, 'No media found for this link.')
+        });
+        if (c.name === 'ytdlp') ytdlpSettled = true;
+      }
+      if (remaining === 0) allSettled = true;
+      check();
+    }).catch(err => {
+      remaining -= 1;
+      errors.push({
+        name: c.name,
+        err
+      });
+      if (c.name === 'ytdlp') ytdlpSettled = true;
+      if (remaining === 0) allSettled = true;
+      check();
+    });
+  }
+  await doneP;
+  clearTimeout(capTimer);
+  clearTimeout(hardTimer);
+  if (!first) throw errors.length ? pickError(errors) : new UpstreamError(502, 'Failed to resolve the video.');
+  const full = byName.get('ytdlp');
+  if (!full || full === first) return first;
+  return mergeYoutubeFormats(first, full);
+}
 async function withUniversalFallback(url, detected, raceErr) {
   try {
     const fallback = await universal.resolve(url, detected.platform);
@@ -508,5 +607,7 @@ module.exports = {
   stripInternal,
   attachDirectUrls,
   raceFirst,
-  youtubeContenders
+  youtubeContenders,
+  resolveYoutubeMerged,
+  mergeYoutubeFormats
 };

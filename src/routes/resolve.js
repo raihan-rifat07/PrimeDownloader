@@ -39,8 +39,8 @@ router.post('/', async (req, res) => {
     if (cached) return res.json(platforms.stripInternal(cached));
     const mattwP = ytvdoinfo.info(videoId).catch(() => null);
     try {
-      const winner = await platforms.raceFirst(platforms.youtubeContenders(url, detected, kind), {
-        graceMs: config.raceYtdlpGraceMs
+      const winner = await platforms.resolveYoutubeMerged(url, detected, kind, {
+        ytdlpCapMs: config.raceYtdlpMergeCapMs
       });
       const mattw = await Promise.race([mattwP, new Promise(r => setTimeout(() => r(null), 3000))]);
       if (winner.source !== 'yt-dlp' && mattw && typeof mattw.durationSeconds === 'number' && mattw.durationSeconds > config.maxDurationSeconds) {
