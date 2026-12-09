@@ -32,11 +32,11 @@ async function getResolveInfo(url, media, format) {
   if (cached && wantsFormat(cached)) return cached;
   let winner = null;
   try {
-    winner = await platforms.raceFirst(platforms.youtubeContenders(url, {
+    winner = await platforms.resolveYoutubeMerged(url, {
       platform: 'youtube',
       id: videoId
-    }, media), {
-      graceMs: config.raceYtdlpGraceMs
+    }, media, {
+      ytdlpCapMs: config.raceYtdlpMergeCapMs
     });
   } catch (err) {
     if (err instanceof yts.UpstreamError && err.status === 400) throw err;
@@ -385,14 +385,14 @@ router.post('/', async (req, res) => {
     if (!info) return res.status(400).json({
       error: INVALID_URL_ERROR
     });
-    if (info.engine === 'ytdlp') {
+    const ytdlpFmt = !isAudio ? findYtdlpFormat(info, format) : null;
+    if (info.engine === 'ytdlp' || (ytdlpFmt && /^\d+$/.test(String(ytdlpFmt.formatId)))) {
       let formatId = null;
       if (!isAudio) {
-        const fmt = findYtdlpFormat(info, format);
-        if (!fmt) return res.status(400).json({
+        if (!ytdlpFmt) return res.status(400).json({
           error: 'That format is not available for this video.'
         });
-        formatId = fmt.formatId;
+        formatId = ytdlpFmt.formatId;
       }
       const jobId = startYtdlpJob({
         url,
