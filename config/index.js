@@ -34,7 +34,7 @@ const config = {
   raceYtdlpGraceMs: Number(process.env.RACE_YTDLP_GRACE_MS || 8000),
   upstreamTimeoutMs: Number(process.env.UPSTREAM_TIMEOUT_MS || 60000),
   ytdlpBin: process.env.YTDLP_BIN || '',
-  maxDurationSeconds: Number(process.env.MAX_DURATION_SECONDS || 7200),
+  maxDurationSeconds: Number(process.env.MAX_DURATION_SECONDS || 10800),
   ytdlpTimeoutMs: Number(process.env.YTDLP_TIMEOUT || 300) * 1000,
   presskitUrl: process.env.PRESSKIT_URL || ''
 };

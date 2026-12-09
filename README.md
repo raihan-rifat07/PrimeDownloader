@@ -293,7 +293,7 @@ proxy upstreams, but the yt-dlp engine checks are skipped.
 | `RACE_YTINFO_TIMEOUT_MS` | `10000` | mattw.io budget |
 | `RACE_VIDEODROPPER_TIMEOUT_MS` / `RACE_SNAPGRAM_TIMEOUT_MS` / `RACE_PROXY_TIMEOUT_MS` | `10000` | Parallel-race budgets per upstream |
 | `YTDLP_BIN` | (auto-detect) | Path to the yt-dlp binary |
-| `MAX_DURATION_SECONDS` | `7200` | Max video length (yt-dlp engine only) |
+| `MAX_DURATION_SECONDS` | `10800` | Max video length (yt-dlp engine only) |
 | `YTDLP_TIMEOUT` | `300` | Max seconds per yt-dlp run |
 | `PRESSKIT_URL` | (empty) | Optional companion Presskit link in the top bar |
 | `RATE_LIMIT_API` | `20` | Per-IP per-minute limit: resolve / prepare / transcript / playlist |
@@ -305,7 +305,7 @@ proxy upstreams, but the yt-dlp engine checks are skipped.
 ```env
 PORT=3000
 YTS_BASE_URL=https://ytsdownloader.com
-MAX_DURATION_SECONDS=7200
+MAX_DURATION_SECONDS=10800
 YTDLP_TIMEOUT=300
 PRESSKIT_URL=
 ```
@@ -318,7 +318,7 @@ No database, no auth, no secrets needed.
   Job-status polls (`GET /api/prepare?job=`) are exempt — the UI polls every 1.5s while a download runs, and counting polls would lock users out.
 - Upstream has its own limits shared by the whole server IP — the resolve cache keeps repeat traffic off upstream. A 429 from upstream is passed through as 429.
 - **Facebook: 50 requests/day per server IP** (savereelsfast limit, proxy path only) — after that, Facebook resolves fail until the next day. The UI says so in the Facebook hint.
-- **yt-dlp path: `MAX_DURATION_SECONDS` (default 7200 = 2 h)** rejects videos longer than the limit before downloading, so one huge file cannot fill the disk.
+- **yt-dlp path: `MAX_DURATION_SECONDS` (default 10800 = 3 h)** rejects videos longer than the limit before downloading, so one huge file cannot fill the disk.
 
 ## Project Structure
 
@@ -384,7 +384,7 @@ The project runs as a **Docker** service (Node + ffmpeg + yt-dlp).
 | Service name | `primedownloader` |
 | Plan | Free |
 | Health check | `/health` |
-| Env vars | `NODE_ENV=production`, `YTS_BASE_URL`, `MAX_DURATION_SECONDS=7200`, `YTDLP_TIMEOUT=300`, `PRESSKIT_URL=` (optional) |
+| Env vars | `NODE_ENV=production`, `YTS_BASE_URL`, `MAX_DURATION_SECONDS=10800`, `YTDLP_TIMEOUT=300`, `PRESSKIT_URL=` (optional) |
 
 ### Deployment Steps
 
