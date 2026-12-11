@@ -37,6 +37,7 @@ const NEW_PROVIDERS = {
 function detectPlatform(input) {
   if (!input || typeof input !== 'string') return null;
   const s = input.trim();
+  if (s.length > 2048) return null;
   const yt = extractVideoId(s);
   if (yt) return {
     platform: 'youtube',

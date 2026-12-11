@@ -43,6 +43,12 @@ app.use((req, res) => res.status(404).json({
   error: 'Not found.'
 }));
 app.use((err, req, res, next) => {
+  const status = err && (err.status || err.statusCode);
+  if (status === 400 || status === 413) {
+    return res.status(status).json({
+      error: status === 413 ? 'Request body too large.' : 'Invalid JSON body.'
+    });
+  }
   console.error(err);
   res.status(500).json({
     error: 'Internal server error.'

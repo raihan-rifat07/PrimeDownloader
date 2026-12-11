@@ -9,7 +9,7 @@ router.post('/', async (req, res) => {
   const {
     url
   } = req.body || {};
-  if (!url || typeof url !== 'string') return res.status(400).json({
+  if (!url || typeof url !== 'string' || url.length > 2048) return res.status(400).json({
     error: 'No URL provided.'
   });
   if (!platforms.detectPlatform(url) && !/^https?:\/\//.test(url.trim())) {

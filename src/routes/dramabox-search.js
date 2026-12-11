@@ -8,7 +8,7 @@ router.post('/', async (req, res) => {
   const {
     q
   } = req.body || {};
-  if (!q || typeof q !== 'string' || !q.trim()) {
+  if (!q || typeof q !== 'string' || !q.trim() || q.trim().length > 200) {
     return res.status(400).json({
       error: 'Search needs a title.'
     });

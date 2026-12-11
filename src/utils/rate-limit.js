@@ -11,6 +11,9 @@ function createRateLimiter(limitPerMinute) {
       };
       hits.set(ip, entry);
     }
+    if (hits.size > 10000) {
+      for (const [k, v] of hits) if (now - v.windowStart >= 60000) hits.delete(k);
+    }
     entry.count += 1;
     if (entry.count > limitPerMinute) {
       res.set('Retry-After', Math.ceil((60000 - (now - entry.windowStart)) / 1000));

@@ -1626,12 +1626,15 @@
     }
     function esc(s) {
       const d = document.createElement('div');
-      d.textContent = s;
-      return d.innerHTML;
+      d.textContent = s == null ? '' : String(s);
+      // innerHTML escapes &<> but not quotes; esc() is used inside
+      // double-quoted attributes, so quotes must be escaped too.
+      return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
     // Compact counts: 4705929 -> 4.7M, 94500 -> 94.5K. Null-safe.
     function fmtNum(n) {
       if (n == null || isNaN(n)) return '';
+      if (n >= 1000000000) return (n / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B';
       if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
       if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
       return String(n);
@@ -1658,7 +1661,7 @@
       const initial = esc(name.trim().charAt(0).toUpperCase() || 'P');
       if (!c.avatar) return `<div class="avatar" aria-label="Author">${initial}</div>`;
       const proxy = '/api/thumb?u=' + encodeURIComponent(c.avatar);
-      return `<div class="avatar"><img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-fb="${esc(proxy)}" onerror="avatarFallback(this, '${initial}')"></div>`;
+      return `<div class="avatar"><img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-fb="${esc(proxy)}" data-initial="${initial}" onerror="avatarFallback(this, this.dataset.initial)"></div>`;
     }
     function avatarFallback(img, initial) {
       const rest = (img.getAttribute('data-fb') || '').split('|').filter(Boolean);
@@ -1794,7 +1797,15 @@
     });
     async function go() {
       const urls = parseUrls(document.getElementById('urls').value);
-      if (!urls.length) return;
+      if (!urls.length) {
+        const hint = document.getElementById('platformHint');
+        if (hint) {
+          hint.style.display = 'flex';
+          hint.textContent = 'Paste a valid http(s) link first.';
+        }
+        document.getElementById('urls').focus();
+        return;
+      }
       const btn = document.getElementById('goBtn');
       const container = document.getElementById('cards');
       btn.disabled = true;
@@ -1991,7 +2002,7 @@
           const isActive = f.id === c.selectedFormatId;
           const icon = isAudio ? 'fa-music' : 'fa-video';
           const sizeHtml = f.size ? `<span class="size">${esc(f.size)}</span>` : '';
-          return `<div class="q-item idle${isActive ? ' active' : ''}" data-idx="${idx}" data-fid="${esc(f.id)}" onclick="startDownload(${idx}, '${esc(f.id)}')">
+          return `<div class="q-item idle${isActive ? ' active' : ''}" data-idx="${idx}" data-fid="${esc(f.id)}" onclick="startDownload(${idx}, this.dataset.fid)">
             <div class="left">
               <span class="icon"><i class="fas ${icon}"></i></span>
               <span class="quality">${esc(f.label)}</span>
@@ -2070,7 +2081,7 @@
       const box = document.getElementById('modalBox');
       box.classList.add('tr-modal');
       window._trSegs = segs;
-      const base = (c.title || 'transcript').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 80) || 'transcript';
+      const base = (c.title || 'transcript').replace(/[<>:"'/\\|?*\x00-\x1f]/g, '').trim().slice(0, 80) || 'transcript';
       const lines = segs.map((s, i) => {
         const delay = Math.min(i * 30, 900);
         return `<div class="tr-line" style="animation-delay:${delay}ms"><span class="tr-ts">${fmtTs(segStart(s))}</span><span>${esc(segText(s))}</span></div>`;
