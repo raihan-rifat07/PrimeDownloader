@@ -202,6 +202,9 @@ https://primedownloaderx.onrender.com
 | `GET` | `/api/mp3?job=<id>&bitrate=` | MP3 the same way (128 / 192 / 320 kbps) |
 | `POST` | `/api/playlist` | `{url}` → playlist expanded into video URLs (yt-dlp `--flat-playlist`) |
 | `POST` | `/api/transcript` | YouTube only: `{url, lang?}` → tracks + segments |
+| `POST` | `/api/youtube-search` | `{q}` → YouTube results (mattw `/v3/search`, yt-dlp `ytsearch` fallback) |
+| `POST` | `/api/soundcloud-search` | `{q}` → SoundCloud results (api-v2 + scraped `client_id`, same as MusicAPI) |
+| `POST` | `/api/spotify-search` | `{q}` → Spotify results (anonymous embed token + Pathfinder, no key). Download goes through a YouTube match, like spotdl, because Spotify audio is DRM-protected. |
 
 **Upstream URLs/tokens never leave the server.** Download links and API tokens live in server-side job records; clients only ever see `/api/download?job=<random-uuid>`.
 
@@ -339,11 +342,16 @@ PrimeDownloader/
 │   │   ├── download.js      # GET /api/download
 │   │   ├── mp3.js           # GET /api/mp3
 │   │   ├── transcript.js    # POST /api/transcript
-│   │   └── playlist.js      # POST /api/playlist
+│   │   ├── playlist.js      # POST /api/playlist
+│   │   ├── youtube-search.js # POST /api/youtube-search (mattw, yt-dlp fallback)
+│   │   ├── soundcloud-search.js # POST /api/soundcloud-search
+│   │   └── spotify-search.js # POST /api/spotify-search (no key)
 │   ├── services/
-│   │   ├── ytdlp.js         # yt-dlp engine (info / playlist / download)
+│   │   ├── ytdlp.js         # yt-dlp engine (info / playlist / search / download)
 │   │   ├── mediadl.js       # MEDIA_DL_API first choice (btch backend)
-│   │   ├── ytinfo.js        # mattw.io YouTube info (YT_VDOINFO engine)
+│   │   ├── ytinfo.js        # mattw.io YouTube info + search (YT_VDOINFO engine)
+│   │   ├── soundcloud.js    # SoundCloud api-v2 search (client_id discovery)
+│   │   ├── spotify.js       # Spotify search (embed token + Pathfinder, no key)
 │   │   ├── videodropper.js  # VideoDropper main upstream (IG/FB/X)
 │   │   ├── snapgram.js      # Snapgram main upstream (IG, token-gated)
 │   │   ├── platforms.js     # resolveAny: parallel race, first success wins

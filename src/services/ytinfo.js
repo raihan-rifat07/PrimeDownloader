@@ -79,8 +79,50 @@ async function info(videoId) {
   if (!out) throw new UpstreamError(502, 'Video not found.');
   return out;
 }
+async function search(q, limit = 10) {
+  const query = String(q || '').trim();
+  if (!query) throw new UpstreamError(400, 'Search needs a title.');
+  const n = Math.min(Math.max(limit || 10, 1), 20);
+  const qs = `key=${encodeURIComponent(config.mattwApiKey)}` + '&quotaUser=randomQuotaUser123' + '&part=snippet' + '&type=video' + `&maxResults=${n}` + `&q=${encodeURIComponent(query)}`;
+  const res = await upstreamFetch(`${config.mattwBaseUrl}/v3/search?${qs}`, {
+    timeoutMs: 20000
+  });
+  if (res.status === 429) throw new UpstreamError(429, 'Too many requests. Please wait a moment.');
+  if (!res.ok) throw new UpstreamError(502, 'YouTube search is unavailable right now.');
+  const data = await res.json().catch(() => null);
+  const results = ((data && data.items) || []).map(item => {
+    const id = item && item.id && item.id.videoId;
+    if (!id) return null;
+    const sn = item.snippet || {};
+    const thumbs = sn.thumbnails || {};
+    const thumb = thumbs.high && thumbs.high.url || thumbs.medium && thumbs.medium.url || thumbs.default && thumbs.default.url || '';
+    return {
+      id: `yt:${id}`,
+      source: 'youtube',
+      type: 'video',
+      title: decodeHtmlEntities(typeof sn.title === 'string' ? sn.title : ''),
+      name: decodeHtmlEntities(typeof sn.title === 'string' ? sn.title : ''),
+      artist: decodeHtmlEntities(typeof sn.channelTitle === 'string' ? sn.channelTitle : ''),
+      uploader: decodeHtmlEntities(typeof sn.channelTitle === 'string' ? sn.channelTitle : ''),
+      duration: null,
+      durationSeconds: null,
+      viewCount: null,
+      image: thumb || ytThumbnailUrlFallback(id),
+      url: `https://www.youtube.com/watch?v=${id}`
+    };
+  }).filter(Boolean);
+  return {
+    source: 'youtube',
+    query,
+    results
+  };
+}
+function ytThumbnailUrlFallback(videoId) {
+  return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+}
 module.exports = {
   info,
+  search,
   normalizeMattw,
   enrichResolve,
   parseDuration

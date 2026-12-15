@@ -215,6 +215,44 @@ function normalizeInfo(info, url) {
     }
   }
   const hasAudio = (info.formats || []).some(f => typeof f.acodec === 'string' && f.acodec !== 'none') || typeof info.acodec === 'string' && info.acodec !== 'none';
+  // Audio-only tracks (e.g. SoundCloud) have no video formats — offer MP3
+  // so the card has something to download. Prepare treats format 'mp3'
+  // as an audio job (yt-dlp -x mp3), so this just works.
+  if (formats.length === 0 && hasAudio) {
+    formats.push({
+      formatId: 'mp3',
+      quality: 'MP3',
+      ext: 'mp3',
+      label: 'MP3',
+      filesize: null,
+      bitrateKbps: null,
+      fps: null
+    });
+  }
+  // Audio-only source (e.g. SoundCloud): video formats are empty because
+  // every format has vcodec 'none' and no height. Expose the best audio
+  // format so the card has a downloadable option; MP3 download extracts
+  // audio with -x anyway (format 'mp3' needs no formatId).
+  if (formats.length === 0 && hasAudio) {
+    let bestAudio = null;
+    for (const f of info.formats || []) {
+      if (typeof f.acodec === 'string' && f.acodec !== 'none') {
+        if (!bestAudio || (f.tbr || 0) > (bestAudio.tbr || 0)) bestAudio = f;
+      }
+    }
+    if (bestAudio) {
+      const audioSize = typeof bestAudio.filesize === 'number' ? bestAudio.filesize : typeof bestAudio.filesize_approx === 'number' ? bestAudio.filesize_approx : null;
+      formats.push({
+        formatId: String(bestAudio.format_id),
+        quality: 'audio',
+        ext: bestAudio.ext || 'm4a',
+        label: 'Audio',
+        filesize: audioSize,
+        bitrateKbps: typeof bestAudio.tbr === 'number' ? Math.round(bestAudio.tbr) : null,
+        fps: null
+      });
+    }
+  }
   const uploaderId = typeof info.uploader_id === 'string' ? info.uploader_id : '';
   const channelName = typeof info.channel === 'string' ? info.channel : '';
   const authorHandle = uploaderId.startsWith('@') ? uploaderId : /^[\w.]{2,40}$/.test(channelName) ? `@${channelName}` : '';
@@ -310,6 +348,44 @@ async function playlist(rawUrl) {
     urls
   };
 }
+// YouTube search via yt-dlp's built-in ytsearch — no API key, no login.
+// Verified live 2026-12-15: `ytsearch5:lofi hip hop` returns real titles,
+// uploaders and video IDs in ~5s.
+async function search(q, limit = 10) {
+  if (!(await isAvailable())) throw new EngineUnavailable('yt-dlp binary not found');
+  const query = String(q || '').trim();
+  if (!query) throw new UpstreamError(400, 'Search needs a title.');
+  const n = Math.min(Math.max(limit || 10, 1), 20);
+  const { stdout } = await runYtdlp(['--flat-playlist', '-J', '--no-warnings', `ytsearch${n}:${query}`], {
+    timeoutMs: 60000,
+  });
+  let parsed;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    throw new UpstreamError(502, 'Could not read the search results.');
+  }
+  const results = ((parsed && parsed.entries) || []).map(e => {
+    if (!e || !e.id) return null;
+    const thumbs = Array.isArray(e.thumbnails) ? e.thumbnails : [];
+    const thumb = thumbs.length ? (thumbs[thumbs.length - 1].url || '') : (e.thumbnail || '');
+    return {
+      id: `yt:${e.id}`,
+      source: 'youtube',
+      type: 'video',
+      title: e.title || '',
+      name: e.title || '',
+      artist: e.uploader || e.channel || '',
+      uploader: e.uploader || e.channel || '',
+      duration: Math.round(e.duration || 0),
+      durationSeconds: Math.round(e.duration || 0),
+      viewCount: e.view_count ?? null,
+      image: thumb || ytThumbnailUrl(String(e.id), 'hqdefault'),
+      url: `https://www.youtube.com/watch?v=${e.id}`,
+    };
+  }).filter(Boolean);
+  return { source: 'youtube', query, results };
+}
 function startDownload({
   jobId,
   url,
@@ -401,6 +477,7 @@ module.exports = {
   YTDLP_URL,
   info,
   playlist,
+  search,
   startDownload,
   findFinishedFile,
   fileHasAudio,

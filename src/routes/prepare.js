@@ -17,7 +17,7 @@ const {
   updateJob
 } = require('../utils/store');
 const router = express.Router();
-const INVALID_URL_ERROR = 'That does not look like a supported link. Paste a YouTube, TikTok, Instagram, Facebook, X or Pinterest link.';
+const INVALID_URL_ERROR = 'That does not look like a supported link. Paste a YouTube, TikTok, Instagram, Facebook, X, Pinterest or SoundCloud link.';
 const MP3_BITRATES = ['128', '192', '320'];
 async function getResolveInfo(url, media, format) {
   const videoId = extractVideoId(url);

@@ -24,7 +24,7 @@ const rednote = require('./rednote');
 const likee = require('./likee');
 const dramabox = require('./dramabox');
 const universal = require('./universal');
-const PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook', 'x', 'pinterest', 'dailymotion', 'mediafire', 'videy', 'reddit', 'rednote', 'likee', 'dramabox'];
+const PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook', 'x', 'pinterest', 'dailymotion', 'mediafire', 'videy', 'reddit', 'rednote', 'likee', 'dramabox', 'soundcloud'];
 const NEW_PROVIDERS = {
   dailymotion,
   mediafire,
@@ -56,6 +56,12 @@ function detectPlatform(input) {
     return {
       platform: 'tiktok',
       id: m ? m[1] : s
+    };
+  }
+  if (host === 'soundcloud.com' || host === 'on.soundcloud.com') {
+    return {
+      platform: 'soundcloud',
+      id: s
     };
   }
   if (host === 'instagram.com') {
