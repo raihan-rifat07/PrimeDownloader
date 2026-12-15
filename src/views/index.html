@@ -46,6 +46,8 @@
       --circle-inset: calc((var(--circle-diameter) - var(--switch-height)) / 2);
       --font-display: 'Space Grotesk', 'Inter', sans-serif;
       --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --header-bg: rgba(20, 20, 20, 0.82);
+      --header-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
     }
     [data-theme="light"] {
       --bg: #eef0f2;
@@ -58,6 +60,8 @@
       --shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 6px 20px rgba(16, 24, 40, 0.06);
       --shimmer: linear-gradient(90deg, #e2e5e9 25%, #ffffff 50%, #e2e5e9 75%);
       --btn-shine: rgba(255, 255, 255, 0.45);
+      --header-bg: rgba(255, 255, 255, 0.85);
+      --header-shadow: 0 10px 32px rgba(16, 24, 40, 0.14);
       --switch-bg: #CCCCCC;
       --circle-bg: #5f6368;
     }
@@ -82,15 +86,80 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
       background-size: 128px;
     }
+    html { scroll-behavior: smooth; }
+    /* Floating header — fixed glass pill, stays on top while scrolling. */
     .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: center;
-      width: 100%;
-      max-width: min(640px, 100%);
-      margin: 20px auto 0;
-      padding: 0 clamp(12px, 4vw, 24px);
-      gap: 14px;
+      width: min(1080px, calc(100% - 24px));
+      margin: 0;
+      padding: 7px 10px 7px 14px;
+      gap: 12px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--header-bg);
+      -webkit-backdrop-filter: blur(18px) saturate(1.5);
+      backdrop-filter: blur(18px) saturate(1.5);
+      box-shadow: var(--header-shadow);
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .nav-brand img {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: block;
+    }
+    .nav-brand .text {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--fg);
+      font-family: var(--font-display);
+      white-space: nowrap;
+    }
+    .nav-brand .text span {
+      font-weight: 300;
+      color: var(--muted);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-link {
+      padding: 7px 12px;
+      border-radius: 999px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-link:hover { color: var(--fg); background: var(--card-border); }
+    .nav-link.active { color: var(--fg); background: var(--card-border); }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       flex-shrink: 0;
     }
     .app-nav-link {
@@ -177,73 +246,15 @@
       width: 100%;
       max-width: min(640px, 100%);
       margin: 0 auto;
-      padding: clamp(12px, 4vw, 20px) clamp(12px, 4vw, 24px);
+      padding: 78px clamp(12px, 4vw, 24px) clamp(12px, 4vw, 20px);
       flex: 1 0 auto;
     }
-    .hero-col { width: 100%; max-width: 640px; margin: 0 auto; }
+    .hero-col { width: 100%; max-width: 640px; margin: 0 auto; scroll-margin-top: 84px; }
+    .sec { scroll-margin-top: 84px; }
     @media (min-width: 1024px) {
       .page { max-width: 1080px; }
       .top-bar { max-width: 1080px; }
     }
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .brand-left .bar-box {
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 5px;
-      padding: 8px;
-      background: transparent;
-      flex-shrink: 0;
-    }
-    .brand-left .bar-box svg {
-      width: 18px;
-      height: 18px;
-      stroke: var(--fg);
-      stroke-width: 2;
-      fill: none;
-      transition: stroke 0.3s;
-    }
-    .brand-left .bar-box .bar {
-      width: 100%;
-      height: 3px;
-      background: #1A1A1A;
-      border-radius: 2px;
-      overflow: hidden;
-    }
-    .brand-left .bar-box .bar .fill {
-      height: 100%;
-      background: var(--fg);
-      border-radius: 2px;
-      animation: progressFill 2.5s ease-in-out infinite;
-      width: 0%;
-      transition: background 0.3s;
-    }
-    @keyframes progressFill {
-      0% { width: 0%; }
-      50% { width: 75%; }
-      100% { width: 100%; }
-    }
-    .brand-left .text {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
-      color: var(--fg);
-      transition: color 0.3s;
-      font-family: var(--font-display);
-    }
-    .brand-left .text span {
-      font-weight: 300;
-      color: var(--muted);
-    }
-
     /* Hero — simple title, fancy platform badges */
     .hero-center {
       text-align: center;
@@ -1380,15 +1391,16 @@
     }
 
     @media (max-width: 500px) {
-      .brand-left .text { font-size: 15px; }
-      .brand-left .bar-box { width: 38px; height: 38px; padding: 6px; }
-      .brand-left .bar-box svg { width: 15px; height: 15px; }
-      .brand-left .bar-box .bar { height: 2px; }
-      .brand-left { gap: 8px; }
       .hero-center h1 { font-size: 26px; }
       .hero-center .hero-sub { font-size: 13px; }
-      .page { padding: 16px 16px 10px; }
-      .top-bar { padding: 0 16px; }
+      .page { padding: 112px 16px 10px; }
+      .top-bar { flex-wrap: wrap; border-radius: 20px; padding: 8px 10px; gap: 8px; top: 8px; width: calc(100% - 16px); }
+      .nav-brand .text { display: none; }
+      .nav-links { order: 3; flex-basis: 100%; }
+      .nav-link { padding: 6px 9px; font-size: 0.78rem; }
+      .nav-right .pk-text { display: none; }
+      .nav-right .app-nav-link { padding: 7px 9px; }
+      .ui-switch .label-text { display: none; }
       .result-card .top .thumb { width: 100%; min-width: unset; height: 120px; }
       .result-card .bottom .q-grid { grid-template-columns: 1fr; }
       .result-card .top { flex-direction: column; }
@@ -1397,8 +1409,6 @@
       .fetch-btn { width: 100%; }
       .footer-links { gap: 14px; }
       .footer-social a { width: 30px; height: 30px; font-size: 12px; }
-      .top-bar { gap: 8px; }
-      .ui-switch .label-text { font-size: 10px; }
       .q-item { padding: 8px 10px; }
       .ring-container { width: 18px; height: 18px; }
       .ring-container svg { width: 18px; height: 18px; }
@@ -1406,28 +1416,34 @@
     }
   </style>
 </head>
-<body>
-  <div class="top-bar"> 
-    <a href="__PRESSKIT_URL__" id="presskitLink" class="app-nav-link" title="Compress images">
-      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 5-6 4 5"/></svg>
-      Presskit
+<body id="top">
+  <div class="top-bar">
+    <a href="#top" class="nav-brand">
+      <img src="/static/prime.png" alt="PrimeDownloader">
+      <span class="text">Prime<span>Downloader</span></span>
     </a>
-    <label class="ui-switch">
-      <span class="label-text">Dark</span>
-      <input type="checkbox" id="themeToggle" checked>
-      <div class="slider"><div class="circle"></div></div>
-      <span class="label-text">Light</span>
-    </label>
+    <nav class="nav-links">
+      <a href="#top" class="nav-link active" data-nav="top">Downloader</a>
+      <a href="#features" class="nav-link" data-nav="features">Features</a>
+      <a href="#how" class="nav-link" data-nav="how">How it works</a>
+      <a href="#platforms" class="nav-link" data-nav="platforms">Platforms</a>
+      <a onclick="openModal('docs')" class="nav-link">API</a>
+    </nav>
+    <div class="nav-right">
+      <a href="__PRESSKIT_URL__" id="presskitLink" class="app-nav-link" title="Compress images">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 5-6 4 5"/></svg>
+        <span class="pk-text">Presskit</span>
+      </a>
+      <label class="ui-switch">
+        <span class="label-text">Dark</span>
+        <input type="checkbox" id="themeToggle" checked>
+        <div class="slider"><div class="circle"></div></div>
+        <span class="label-text">Light</span>
+      </label>
+    </div>
   </div>
   <div class="page">
    <div class="hero-col">
-    <div class="brand-left">
-      <div class="bar-box">
-        <img src="/static/prime.png" alt="PrimeDownloader" style="width:26px;height:26px;border-radius:7px;display:block;">
-        <div class="bar"><div class="fill"></div></div>
-      </div>
-      <div class="text">Prime<span>Downloader</span></div>
-    </div>
     <div class="hero-center">
       <h1>Download Any Video</h1>
       <div class="hero-sub">
@@ -1535,6 +1551,25 @@
         toggleCheckbox.checked = false;
         document.documentElement.setAttribute('data-theme', 'dark');
       }
+    })();
+    // Floating header: highlight the nav link for the section in view.
+    (function navActive() {
+      const links = Array.from(document.querySelectorAll('.nav-link[data-nav]'));
+      if (!links.length) return;
+      const sections = links.map(l => ({
+        key: l.dataset.nav,
+        el: l.dataset.nav === 'top' ? document.getElementById('top') : document.getElementById(l.dataset.nav)
+      })).filter(s => s.el);
+      function update() {
+        const y = window.scrollY + 120;
+        let current = 'top';
+        for (const s of sections) {
+          if (s.el.offsetTop <= y) current = s.key;
+        }
+        links.forEach(l => l.classList.toggle('active', l.dataset.nav === current));
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      update();
     })();
     function openModal(type) {
       const overlay = document.getElementById('modalOverlay');
