@@ -1520,12 +1520,13 @@
            <button class="pill active" data-search-platform="youtube" onclick="setSearchTab(this)">YouTube</button>
            <button class="pill" data-search-platform="soundcloud" onclick="setSearchTab(this)">SoundCloud</button>
            <button class="pill" data-search-platform="spotify" onclick="setSearchTab(this)">Spotify</button>
+           <button class="pill" data-search-platform="tiktok" onclick="setSearchTab(this)">TikTok</button>
          </div>
          <div class="search-row">
            <input id="searchInput" type="text" placeholder="Search a song or video…" autocomplete="off" onkeydown="if(event.key==='Enter')doSearch()">
            <button class="fetch-btn search-btn" id="searchBtn" onclick="doSearch()">Search</button>
          </div>
-         <p class="hint search-note">Spotify audio is DRM-protected — tap a Spotify result and we match it on YouTube and download the MP3. TikTok has no free search API, so paste a TikTok link above to download it.</p>
+         <p class="hint search-note">Spotify audio is DRM-protected — tap a Spotify result and we match it on YouTube and download the MP3. TikTok search needs a free SerpBase key (500 credits, no card) — without it, paste a TikTok link above to download it.</p>
          <div id="searchStatus" class="hint" style="display:none"></div>
          <div id="searchResults" class="search-results"></div>
        </div>
@@ -1536,7 +1537,7 @@
        <div class="feat-grid">
          <div class="feat-card"><i class="fas fa-bolt"></i><h3>Fast</h3><p>Resolve in seconds, downloads stream straight through — no waiting room.</p></div>
          <div class="feat-card"><i class="fas fa-ban"></i><h3>No ads</h3><p>Clean page, no popups, no fake download buttons.</p></div>
-         <div class="feat-card"><i class="fas fa-globe"></i><h3>1000+ platforms</h3><p>YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee, DramaBox, SoundCloud and more — plus search for YouTube, SoundCloud and Spotify.</p></div>
+         <div class="feat-card"><i class="fas fa-globe"></i><h3>1000+ platforms</h3><p>YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee, DramaBox, SoundCloud and more — plus search for YouTube, SoundCloud, Spotify and TikTok.</p></div>
          <div class="feat-card"><i class="fas fa-closed-captioning"></i><h3>MP4 + MP3 + Transcript</h3><p>Video, audio-only, and the full transcript with export.</p></div>
        </div>
      </div>
@@ -1638,7 +1639,7 @@
         docs: {
           title: '📄 API Documentation',
           sub: 'PrimeDownloader REST API',
-          body: `<h4>POST /api/resolve</h4><p>Fetch video info + formats. Body: {"url": "..."}</p><p>Formats with a <code>directUrl</code> play and download straight from the source CDN in your browser — no server download.</p><h4>POST /api/prepare</h4><p>Start a download job. Body: {"url": "...", "format": "720p" | "mp3", "bitrate": "320"}</p><h4>GET /api/prepare?job=&lt;id&gt;</h4><p>Poll a pending job until ready.</p><h4>GET /api/download?job=&lt;id&gt; · GET /api/mp3?job=&lt;id&gt;</h4><p>Download the finished file.</p><h4>POST /api/youtube-search · /api/soundcloud-search · /api/spotify-search</h4><p>Search by name. Body: {"q": "..."} → results with a download link. Spotify results match on YouTube for the MP3.</p><h4>POST /api/playlist</h4><p>Expand a playlist URL into video URLs.</p><h4>POST /api/transcript</h4><p>YouTube transcript (tracks + segments).</p><h4>GET /health</h4><p>Check if the API server is running.</p>`
+          body: `<h4>POST /api/resolve</h4><p>Fetch video info + formats. Body: {"url": "..."}</p><p>Formats with a <code>directUrl</code> play and download straight from the source CDN in your browser — no server download.</p><h4>POST /api/prepare</h4><p>Start a download job. Body: {"url": "...", "format": "720p" | "mp3", "bitrate": "320"}</p><h4>GET /api/prepare?job=&lt;id&gt;</h4><p>Poll a pending job until ready.</p><h4>GET /api/download?job=&lt;id&gt; · GET /api/mp3?job=&lt;id&gt;</h4><p>Download the finished file.</p><h4>POST /api/youtube-search · /api/soundcloud-search · /api/spotify-search · /api/tiktok-search</h4><p>Search by name. Body: {"q": "..."} → results with a download link. Spotify results match on YouTube for the MP3. TikTok search needs TIKTOK_SEARCH_API_KEY (free SerpBase key).</p><h4>POST /api/playlist</h4><p>Expand a playlist URL into video URLs.</p><h4>POST /api/transcript</h4><p>YouTube transcript (tracks + segments).</p><h4>GET /health</h4><p>Check if the API server is running.</p>`
         },
         privacy: {
           title: '🔒 Privacy Policy',

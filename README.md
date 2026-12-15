@@ -205,6 +205,7 @@ https://primedownloaderx.onrender.com
 | `POST` | `/api/youtube-search` | `{q}` → YouTube results (mattw `/v3/search`, yt-dlp `ytsearch` fallback) |
 | `POST` | `/api/soundcloud-search` | `{q}` → SoundCloud results (api-v2 + scraped `client_id`, same as MusicAPI) |
 | `POST` | `/api/spotify-search` | `{q}` → Spotify results (anonymous embed token + Pathfinder, no key). Download goes through a YouTube match, like spotdl, because Spotify audio is DRM-protected. |
+| `POST` | `/api/tiktok-search` | `{q}` → TikTok results (SerpBase, needs `TIKTOK_SEARCH_API_KEY` — free at serpbase.dev, 500 credits, no card). TikTok's own search API needs X-Bogus anti-bot signing, so there is no key-free server-side TikTok search. |
 
 **Upstream URLs/tokens never leave the server.** Download links and API tokens live in server-side job records; clients only ever see `/api/download?job=<random-uuid>`.
 
@@ -345,13 +346,15 @@ PrimeDownloader/
 │   │   ├── playlist.js      # POST /api/playlist
 │   │   ├── youtube-search.js # POST /api/youtube-search (mattw, yt-dlp fallback)
 │   │   ├── soundcloud-search.js # POST /api/soundcloud-search
-│   │   └── spotify-search.js # POST /api/spotify-search (no key)
+│   │   ├── spotify-search.js # POST /api/spotify-search (no key)
+│   │   └── tiktok-search.js # POST /api/tiktok-search (SerpBase key)
 │   ├── services/
 │   │   ├── ytdlp.js         # yt-dlp engine (info / playlist / search / download)
 │   │   ├── mediadl.js       # MEDIA_DL_API first choice (btch backend)
 │   │   ├── ytinfo.js        # mattw.io YouTube info + search (YT_VDOINFO engine)
 │   │   ├── soundcloud.js    # SoundCloud api-v2 search (client_id discovery)
 │   │   ├── spotify.js       # Spotify search (embed token + Pathfinder, no key)
+│   │   ├── tiktok-search.js # TikTok search via SerpBase (key-gated)
 │   │   ├── videodropper.js  # VideoDropper main upstream (IG/FB/X)
 │   │   ├── snapgram.js      # Snapgram main upstream (IG, token-gated)
 │   │   ├── platforms.js     # resolveAny: parallel race, first success wins
