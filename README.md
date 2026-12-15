@@ -114,7 +114,7 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 | YouTube | yt-dlp direct (full qualities merged into the first win, 30s cap) | ytsdownloader.com → freeapi.pro |
 | TikTok | yt-dlp direct | tikwm.com (no-watermark + music) → freeapi.pro |
 | Instagram | VideoDropper → Snapgram (token-gated) → yt-dlp → instapdown.com | freeapi.pro |
-| Facebook | VideoDropper → yt-dlp → savereelsfast.com (**50/day per server IP**) | freeapi.pro |
+| Facebook | FXTDownloader (free, no key, no stated limit) → savereelsfast.com (**50/day per server IP**) → VideoDropper → yt-dlp | freeapi.pro |
 | X | VideoDropper → x2twitter.com (snapcdn variants + MP3) → yt-dlp → fxtwitter.com (270p–1080p variants) → vxtwitter | freeapi.pro |
 | Pinterest | yt-dlp direct | pin page scrape (720p MP4) → savereelsfast → freeapi.pro |
 | Dailymotion | vidomon.com (`/api/extract/`) → yt-dlp | freeapi.pro |
@@ -321,7 +321,7 @@ No database, no auth, no secrets needed.
 - Per-IP: 20/min for resolve / prepare / transcript / playlist, 10/min for download / mp3.
   Job-status polls (`GET /api/prepare?job=`) are exempt — the UI polls every 1.5s while a download runs, and counting polls would lock users out.
 - Upstream has its own limits shared by the whole server IP — the resolve cache keeps repeat traffic off upstream. A 429 from upstream is passed through as 429.
-- **Facebook: 50 requests/day per server IP** (savereelsfast limit, proxy path only) — after that, Facebook resolves fail until the next day. The UI says so in the Facebook hint.
+- **Facebook: FXTDownloader first (free, no key, no stated limit), then savereelsfast (50 requests/day per server IP)** — if FXT cannot read a video, the fallback is savereelsfast, and only after its 50/day is used up do Facebook resolves fail until the next day.
 - **yt-dlp path: `MAX_DURATION_SECONDS` (default 10800 = 3 h)** rejects videos longer than the limit before downloading, so one huge file cannot fill the disk.
 
 ## Project Structure
@@ -361,7 +361,7 @@ PrimeDownloader/
 │   │   ├── ytsdownloader.js # YouTube proxy client
 │   │   ├── tiktok.js        # tikwm client
 │   │   ├── instagram.js     # instapdown client
-│   │   ├── facebook.js      # savereelsfast client
+│   │   ├── facebook.js      # FXTDownloader (free, no key) → savereelsfast fallback
 │   │   ├── twitter.js       # fxtwitter / vxtwitter client
 │   │   ├── pinterest.js     # pin-page scrape
 │   │   ├── universal.js     # freeapi.pro client
