@@ -7,6 +7,7 @@ const {
 const {
   decodeHtmlEntities
 } = require('../utils/helpers');
+const snapsave = require('./snapsave');
 const FB_REFERER = 'https://www.facebook.com/';
 // Free Facebook video sources, in order. FXTDownloader is free, needs no key
 // and states no daily limit; SaveReelsFast is the previous single source
@@ -60,6 +61,25 @@ async function resolveViaFxt(url) {
   };
 }
 
+async function resolveViaSnapSave(url) {
+  const items = await snapsave.resolve(url);
+  const video = items.find(i => i.type === 'video') || items[0];
+  if (!video || !video.url) throw new UpstreamError(502, 'SnapSave could not read this video.');
+  const id = String(video.url.match(/v2\?token=/) ? 'facebook' : 'facebook');
+  return {
+    platform: 'facebook',
+    source: 'snapsave',
+    videoId: id,
+    title: 'Facebook video',
+    channel: '',
+    thumbnail: video.thumbnail || '',
+    durationSeconds: null,
+    viewCount: null,
+    formats: [{ formatId: 'video', quality: 'Video', ext: 'mp4', label: 'MP4 · video' }],
+    _direct: { video: directEntry(video.url, 'facebook.mp4', 'video/mp4') }
+  };
+}
+
 async function resolveViaSaveReelsFast(url) {
   const res = await upstreamFetch(`${config.savereelsfastBaseUrl}/api/public/extract?url=${encodeURIComponent(url)}`);
   if (res.status === 429) {
@@ -109,7 +129,12 @@ async function resolve(url) {
     return await resolveViaFxt(url);
   } catch (err) {
     // FXT is free and unlimited, but if it cannot read this video, fall
-    // back to SaveReelsFast (50/day) instead of failing outright.
+    // back to SnapSave, then SaveReelsFast (50/day) instead of failing.
+    if (err instanceof UpstreamError && err.status === 429) throw err;
+  }
+  try {
+    return await resolveViaSnapSave(url);
+  } catch (err) {
     if (err instanceof UpstreamError && err.status === 429) throw err;
     return resolveViaSaveReelsFast(url);
   }
@@ -117,6 +142,7 @@ async function resolve(url) {
 module.exports = {
   resolve,
   resolveViaFxt,
+  resolveViaSnapSave,
   resolveViaSaveReelsFast,
   FB_REFERER
 };

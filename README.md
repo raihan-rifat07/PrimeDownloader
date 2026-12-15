@@ -89,7 +89,7 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 | Backend | Node.js 24 + Express 4 |
 | Frontend | HTML, CSS, Vanilla JavaScript |
 | Download Engine | yt-dlp (standalone binary) + ffmpeg |
-| Fallback Upstreams | ytsdownloader.com, tikwm, instapdown, savereelsfast, fxtwitter/vxtwitter, freeapi.pro |
+| Fallback Upstreams | ytsdownloader.com, tikwm, instapdown, savereelsfast, fxtwitter/vxtwitter, snapsave.app, fxtdownloader, freeapi.pro |
 | Main Upstreams | MEDIA_DL_API (`backend1.tioo.eu.org`, first choice), videodropper.app (`api.getrequest.dev` + turbosave.app), snapgram.io (`api.sssgram.com`, token-gated), mattw.io YouTube info (YT_VDOINFO engine) |
 | Jobs | In-memory job store, background downloads |
 | Rate Limiting | Per-IP, in-memory |
@@ -106,6 +106,7 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 - Playlist expansion — `list=` links expand into individual videos.
 - Download All — every ready card downloads in one click.
 - Background jobs with progress polling (1.5s interval, poll-exempt from rate limits).
+- Instagram profile — enter a public username, load their Posts, Reels or Stories as a grid and download any item (SnapSave, no login, no key).
 
 ### Platforms
 
@@ -114,7 +115,7 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 | YouTube | yt-dlp direct (full qualities merged into the first win, 30s cap) | ytsdownloader.com → freeapi.pro |
 | TikTok | yt-dlp direct | tikwm.com (no-watermark + music) → freeapi.pro |
 | Instagram | VideoDropper → Snapgram (token-gated) → yt-dlp → instapdown.com | freeapi.pro |
-| Facebook | FXTDownloader (free, no key, no stated limit) → savereelsfast.com (**50/day per server IP**) → VideoDropper → yt-dlp | freeapi.pro |
+| Facebook | FXTDownloader (free, no key, no stated limit) → SnapSave (free, no key) → savereelsfast.com (**50/day per server IP**) → VideoDropper → yt-dlp | freeapi.pro |
 | X | VideoDropper → x2twitter.com (snapcdn variants + MP3) → yt-dlp → fxtwitter.com (270p–1080p variants) → vxtwitter | freeapi.pro |
 | Pinterest | yt-dlp direct | pin page scrape (720p MP4) → savereelsfast → freeapi.pro |
 | Dailymotion | vidomon.com (`/api/extract/`) → yt-dlp | freeapi.pro |
@@ -206,6 +207,7 @@ https://primedownloaderx.onrender.com
 | `POST` | `/api/soundcloud-search` | `{q}` → SoundCloud results (api-v2 + scraped `client_id`, same as MusicAPI) |
 | `POST` | `/api/spotify-search` | `{q}` → Spotify results (anonymous embed token + Pathfinder, no key). Download goes through a YouTube match, like spotdl, because Spotify audio is DRM-protected. |
 | `POST` | `/api/tiktok-search` | `{q}` → TikTok results (SerpBase, needs `TIKTOK_SEARCH_API_KEY` — free at serpbase.dev, 500 credits, no card). TikTok's own search API needs X-Bogus anti-bot signing, so there is no key-free server-side TikTok search. |
+| `POST` | `/api/instagram-profile` | `{username, kind: 'posts' \| 'reels' \| 'stories'}` → a public Instagram profile's items as direct download links (SnapSave, free, no key). |
 
 **Upstream URLs/tokens never leave the server.** Download links and API tokens live in server-side job records; clients only ever see `/api/download?job=<random-uuid>`.
 

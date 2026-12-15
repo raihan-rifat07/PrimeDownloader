@@ -1148,6 +1148,14 @@
     .search-btn { flex: 0 0 auto; padding: 0 26px; }
     .search-note { justify-content: center; text-align: center; margin: 12px 0 0; flex-wrap: wrap; }
     .search-results { margin-top: 16px; display: grid; gap: 10px; }
+    /* ── Instagram profile ── */
+    .profile-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .profile-item { position: relative; display: block; border: 1.5px solid var(--card-border); border-radius: var(--radius); overflow: hidden; background: var(--card); text-decoration: none; color: var(--fg); }
+    .profile-item:hover { border-color: var(--fg); }
+    .profile-item .p-thumb { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: var(--card-border); color: var(--muted); font-size: 1.6rem; }
+    .profile-item .p-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .profile-item .p-type { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff; font-size: 0.7rem; padding: 3px 8px; border-radius: 999px; }
+    .profile-item .p-dl { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; font-size: 0.82rem; font-weight: 600; }
     .search-item {
       display: flex; gap: 12px; align-items: center; width: 100%;
       border: 1.5px solid var(--card-border); border-radius: var(--radius);
@@ -1463,6 +1471,7 @@
     <nav class="nav-links">
       <a href="#top" class="nav-link active" data-nav="top">Downloader</a>
       <a href="#search" class="nav-link" data-nav="search">Search</a>
+      <a href="#ig-profile" class="nav-link" data-nav="ig-profile">Profile</a>
       <a href="#features" class="nav-link" data-nav="features">Features</a>
       <a href="#how" class="nav-link" data-nav="how">How it works</a>
       <a href="#platforms" class="nav-link" data-nav="platforms">Platforms</a>
@@ -1529,6 +1538,24 @@
          <p class="hint search-note">Spotify audio is DRM-protected — tap a Spotify result and we match it on YouTube and download the MP3. TikTok search needs a free SerpBase key (500 credits, no card) — without it, paste a TikTok link above to download it.</p>
          <div id="searchStatus" class="hint" style="display:none"></div>
          <div id="searchResults" class="search-results"></div>
+       </div>
+     </div>
+     <div class="sec" id="ig-profile">
+       <h2 class="sec-title">Instagram profile</h2>
+       <p class="sec-sub">Enter any public Instagram username and download their posts, reels or stories. No login, no key.</p>
+       <div class="search-box">
+         <div class="pill-group search-tabs">
+           <button class="pill active" data-profile-kind="posts" onclick="setProfileTab(this)">Posts</button>
+           <button class="pill" data-profile-kind="reels" onclick="setProfileTab(this)">Reels</button>
+           <button class="pill" data-profile-kind="stories" onclick="setProfileTab(this)">Stories</button>
+         </div>
+         <div class="search-row">
+           <input id="profileInput" type="text" placeholder="Instagram username, e.g. nasa" autocomplete="off" onkeydown="if(event.key==='Enter')doProfileLookup()">
+           <button class="fetch-btn search-btn" id="profileBtn" onclick="doProfileLookup()">Load</button>
+         </div>
+         <p class="hint search-note">Public profiles only — private accounts cannot be read. Tap any item to download it straight from the source.</p>
+         <div id="profileStatus" class="hint" style="display:none"></div>
+         <div id="profileResults" class="profile-grid"></div>
        </div>
      </div>
      <div class="sec" id="features">
@@ -2086,6 +2113,50 @@
       document.getElementById('urls').value = r.url;
       document.getElementById('top').scrollIntoView({ behavior: 'smooth' });
       go();
+    }
+    // Instagram profile: posts / reels / stories by username.
+    let profileKind = 'posts';
+    function setProfileTab(btn) {
+      profileKind = btn.dataset.profileKind || 'posts';
+      document.querySelectorAll('#ig-profile .pill').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('profileInput').focus();
+    }
+    function profileStatus(msg) {
+      const el = document.getElementById('profileStatus');
+      if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+      el.style.display = 'flex';
+      el.textContent = msg;
+    }
+    async function doProfileLookup() {
+      const username = document.getElementById('profileInput').value.trim().replace(/^@/, '');
+      if (!username) { profileStatus('Enter an Instagram username first.'); return; }
+      const btn = document.getElementById('profileBtn');
+      const box = document.getElementById('profileResults');
+      btn.disabled = true;
+      btn.textContent = 'Loading…';
+      box.innerHTML = '';
+      profileStatus('Loading @' + username + ' ' + profileKind + '…');
+      try {
+        const res = await fetch('/api/instagram-profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, kind: profileKind }),
+        });
+        const data = await res.json();
+        if (data.error) { profileStatus(data.error); return; }
+        const items = data.items || [];
+        if (!items.length) { profileStatus('Nothing found for @' + username + '.'); return; }
+        profileStatus('@' + data.username + ' — ' + items.length + ' ' + data.kind);
+        box.innerHTML = items.map(it => {
+          const thumb = it.thumbnail ? `<img src="${esc(it.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">` : `<i class="fab fa-instagram"></i>`;
+          return `<a class="profile-item" href="${esc(it.url)}" target="_blank" rel="noopener" download><span class="p-thumb">${thumb}</span><span class="p-type">${it.type === 'image' ? 'Photo' : 'Video'}</span><span class="p-dl"><i class="fas fa-download"></i>Download</span></a>`;
+        }).join('');
+      } catch (err) {
+        profileStatus('Profile lookup failed. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Load';
+      }
     }
     // Background transcript prefetch — fills c.transcriptCache so the
     // Transcript button opens instantly. Silent on any failure.
