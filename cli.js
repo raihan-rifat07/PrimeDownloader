@@ -59,8 +59,17 @@ async function main() {
   }
   const url = opts.urls[0];
   if (opts.info) {
+    let info;
     try {
-      const info = await ytdlp.info(url);
+      info = await ytdlp.info(url);
+    } catch (err) {
+      const platforms = require('./src/services/platforms');
+      const detected = platforms.detectPlatform(url);
+      if (detected && detected.platform === 'youtube') info = await platforms.resolveYoutubeMerged(url, detected, 'video');
+      else info = await platforms.resolveAny(url);
+      if (!info || !Array.isArray(info.formats) || !info.formats.length) throw err;
+    }
+    try {
       if (opts.json) console.log(JSON.stringify(info, null, 2));
       else {
         console.log(`Title: ${info.title}`);
