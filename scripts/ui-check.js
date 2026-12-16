@@ -61,7 +61,7 @@ async function main() {
     const brand = await page.textContent('body');
     check('Prime UI renders (brand + hero)', brand.includes('PrimeDownloader') && brand.includes('Download Any Video'));
     check('MP4/MP3 pills present', (await page.$$('.pill')).length >= 2);
-    check('theme toggle present', !!(await page.$('#themeToggle')));
+    check('theme picker present', !!(await page.$('#themeSelect')));
     await page.fill('#urls', TIKTOK_URL);
     await page.waitForTimeout(300);
     const hint = await page.$eval('#platformHint', el => ({
@@ -172,10 +172,10 @@ async function main() {
     }));
     check('re-click same quality after done restarts download', reDl.status === 'downloading' && /Preparing/.test(reDl.statusText) || reDl.status === 'done' && /Download started/.test(reDl.statusText), JSON.stringify(reDl));
     const before = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-    await page.click('.ui-switch');
+    await page.selectOption('#themeSelect', 'light');
     await page.waitForTimeout(200);
     const after = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-    check('theme toggle flips data-theme', before !== after, `${before} -> ${after}`);
+    check('theme picker flips data-theme', before !== after, `${before} -> ${after}`);
     const secCounts = await page.evaluate(() => ({
       feats: document.querySelectorAll('#features .feat-card').length,
       steps: document.querySelectorAll('#how .step-card').length,

@@ -49,6 +49,30 @@ const config = {
   cookiesFile: process.env.COOKIES_FILE || '',
   gallerydlBin: process.env.GALLERYDL_BIN || '',
   subLangs: process.env.SUB_LANGS || 'en',
-  maxPlaylistItems: Number(process.env.MAX_PLAYLIST_ITEMS || 50)
+  maxPlaylistItems: Number(process.env.MAX_PLAYLIST_ITEMS || 50),
+  // AI summary + subtitle AI (provider keys; unset = feature off with a clear 503)
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  openaiApiKey: process.env.OPENAI_API_KEY || '',
+  ollamaBaseUrl: (process.env.OLLAMA_BASE_URL || '').replace(/\/$/, ''),
+  llmProvider: process.env.LLM_PROVIDER || 'gemini',
+  llmModel: process.env.LLM_MODEL || '',
+  // Telegram remote control (unset = remote off)
+  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  telegramChatIds: (process.env.TELEGRAM_CHAT_IDS || '').split(',').map(s => s.trim()).filter(Boolean),
+  // Download library (persistent JSON file)
+  libraryFile: process.env.LIBRARY_FILE || '',
+  // Channel follow (JSON file store + check interval; 0 = manual checks only)
+  channelsFile: process.env.CHANNELS_FILE || '',
+  channelsCheckMinutes: Number(process.env.CHANNELS_CHECK_MINUTES || 0),
+  // Plugins (directory of plugin folders; unsigned plugins need explicit opt-in)
+  pluginsDir: process.env.PLUGINS_DIR || '',
+  pluginSecret: process.env.PLUGIN_SECRET || '',
+  pluginsAllowUnsigned: process.env.PLUGINS_ALLOW_UNSIGNED === '1',
+  webhookUrl: process.env.WEBHOOK_URL || '',
+  // Post-processing defaults
+  embedMetadata: process.env.EMBED_METADATA !== '0',
+  embedThumbnail: process.env.EMBED_THUMBNAIL !== '0',
+  sponsorblockDefault: process.env.SPONSORBLOCK_DEFAULT || 'none',
+  downloadSpeedLimit: process.env.DOWNLOAD_SPEED_LIMIT || ''
 };
 module.exports = config;

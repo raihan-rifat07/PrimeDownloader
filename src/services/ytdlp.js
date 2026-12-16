@@ -413,13 +413,32 @@ function startDownload({
   audioFormat = 'mp3',
   subs = 'none',
   subLangs = 'en',
+  sponsorblock = 'none',
+  speedLimit = '',
+  start = null,
+  end = null,
+  embedMetadata = true,
+  embedThumbnail = true,
+  live = false,
   onProgress
 }) {
   const outTemplate = path.join(os.tmpdir(), `ytd-${jobId}.%(ext)s`);
   const args = ['--no-playlist', '--newline', '-o', outTemplate, ...cookiesArgs()];
   if (config.maxFilesizeBytes > 0) args.push('--max-filesize', String(config.maxFilesizeBytes));
+  if (speedLimit) args.push('--limit-rate', String(speedLimit).slice(0, 20));
+  const sb = String(sponsorblock || 'none').toLowerCase();
+  if (sb === 'remove') args.push('--sponsorblock-remove', 'sponsor,intro,outro,selfpromo');
+  else if (sb === 'remove-all') args.push('--sponsorblock-remove', 'all');
+  else if (sb === 'mark') args.push('--sponsorblock-mark', 'sponsor,intro,outro,selfpromo');
+  else if (sb === 'mark-all') args.push('--sponsorblock-mark', 'all');
+  if (start != null && end != null && Number(end) > Number(start)) {
+    args.push('--download-sections', `*${Number(start)}-${Number(end)}`);
+  }
+  if (embedMetadata) args.push('--embed-metadata');
+  if (embedThumbnail && media !== 'audio') args.push('--embed-thumbnail');
   if (media === 'audio') {
-    args.push('-x', '--audio-format', audioFormat === 'm4a' ? 'm4a' : 'mp3');
+    const fmt = audioFormat === 'm4a' ? 'm4a' : audioFormat === 'opus' ? 'opus' : 'mp3';
+    args.push('-x', '--audio-format', fmt);
   } else if (formatId) {
     args.push('-f', `${formatId}+bestaudio/best[acodec!=none]`, '--merge-output-format', 'mp4');
   } else {
@@ -460,7 +479,7 @@ function startDownload({
 }
 function findFinishedFile(jobId, media, audioFormat = 'mp3') {
   const prefix = `ytd-${jobId}.`;
-  const ext = media === 'audio' ? (audioFormat === 'm4a' ? '.m4a' : '.mp3') : media === 'zip' ? '.zip' : '.mp4';
+  const ext = media === 'audio' ? (audioFormat === 'm4a' ? '.m4a' : audioFormat === 'opus' ? '.opus' : '.mp3') : media === 'zip' ? '.zip' : '.mp4';
   const dir = os.tmpdir();
   const files = fs.readdirSync(dir).filter(f => f.startsWith(prefix));
   if (!files.length) return null;
@@ -518,12 +537,25 @@ async function fetchDirectMedia(url, dest, {
   }
   return size;
 }
+// Flat playlist dump for channel feeds (no download). Used by the channel
+// follow checker. Returns the raw yt-dlp JSON stdout.
+async function runFlatPlaylist(rawUrl) {
+  if (!(await isAvailable())) throw new EngineUnavailable('yt-dlp binary not found');
+  const url = await validateUrl(rawUrl);
+  const { stdout } = await runYtdlp(['--flat-playlist', '-J', '--no-warnings', ...cookiesArgs(), url], { timeoutMs: 60000 });
+  return { stdout };
+}
+
 module.exports = {
   EngineUnavailable,
   isAvailable,
   ensureBinary,
   downloadBinary,
   YTDLP_URL,
+  runYtdlp,
+  cookiesArgs,
+  validateUrl,
+  runFlatPlaylist,
   info,
   playlist,
   search,

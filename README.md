@@ -54,7 +54,7 @@
 </p>
 
 > [!TIP]
-> **What's new:** ZIP bundles, live download progress (SSE), subtitles (embed or `.srt`), M4A audio, gallery-dl fallback for image posts, cookies for login-only content, a FIFO download queue, an optional access-token gate, a full CLI, and an English / বাংলা toggle. See [Features](#features) and the [Changelog](#changelog).
+> **What's new:** page-wise UI (Downloader, Library, Channels, AI Summary, Processing, Subtitles, Metadata, Settings), 7 themes, download library, channel follow with auto-download, metadata fetcher, AI summary + AI processing + subtitle workshop, Opus audio, time-range cut, live-stream recording, SponsorBlock, speed limit, plugins, Telegram remote, and a browser extension. See [Features](#features) and the [Changelog](#changelog).
 
 ---
 
@@ -143,6 +143,7 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 - Quality grid per video (best format per height), MP4 download.
 - MP3 audio download (128 / 192 / 320 kbps) — YouTube only.
 - M4A audio download (same quality, no re-encode) — YouTube only.
+- **Opus audio download** (same quality, no re-encode) — YouTube only.
 - Subtitles: embed into the video, or download as a separate `.srt` file (pick languages, e.g. `en,bn`).
 - Playlist expansion — `list=` links expand into individual videos.
 - Download All — every ready card downloads in one click; **Download as ZIP** bundles finished files into one `.zip`.
@@ -150,15 +151,34 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 - Download history — the last 30 downloads are kept in the browser (localStorage), with a one-click clear.
 - Background jobs with a FIFO queue: when all download slots are busy, new jobs wait in line and start automatically when a slot frees up.
 - Instagram profile — enter a public username, load their Posts, Reels or Stories as a grid and download any item (SnapSave, no login, no key).
+- **Time-range cut** — download only a segment (start/end in seconds) via the Advanced box or `POST /api/prepare {start, end}`.
+- **Live streams** — the Live toggle records a live stream; stop it any time from `POST /api/jobs/:id/stop`.
+- **SponsorBlock** — skip sponsors, intros, outros and self-promos (`remove` or `mark` as chapters), per download or via `SPONSORBLOCK_DEFAULT`.
+- **Speed limit** — cap a download's bandwidth (`500K`, `2M`), per download or via `DOWNLOAD_SPEED_LIMIT`.
+- **Post-processing** — metadata and thumbnail are embedded into finished files by default (`EMBED_METADATA`, `EMBED_THUMBNAIL`).
 
-### Image galleries
+### Library, channels & metadata
 
-- gallery-dl fallback — when a link has no video formats (image posts, galleries), gallery-dl downloads the images instead. Single images come back as files; multi-image galleries come back as a ZIP.
-- Cookies support — paste a `cookies.txt` (Netscape format) in the UI or `POST /api/cookies` to download login-only content. Stored server-side in a 0600 file in the OS temp dir; `DELETE /api/cookies` clears it. Never commit a cookies file.
+- **Download Library** — every finished download is recorded server-side (title, platform, size, date) and listed on the Library page, with search and delete.
+- **Channel Follow** — follow YouTube, Bilibili or Youku channels; check for new videos on demand or on a timer (`CHANNELS_CHECK_MINUTES`), with optional auto-download of the newest videos.
+- **Metadata Fetcher** — full info without downloading: description, stats, tags, chapters, thumbnails and comments (`GET /api/metadata?url=`).
+
+### AI
+
+- **AI Video Summary** — summarize a video from its transcript with Gemini, OpenAI or Ollama (`POST /api/summary`). Set `GEMINI_API_KEY`, `OPENAI_API_KEY` or `OLLAMA_BASE_URL`; without a key the endpoint answers 503 with setup instructions.
+- **AI Video Processing** — edit a finished download with plain English: "cut 0:10 to 0:45", "extract audio as mp3", "convert to webm/wav", "resize to 720p", "mute", "2x speed" (`POST /api/process`).
+- **Subtitle Workshop** — load SRT/VTT, edit cues and timings in a table, find/replace, auto-fix (sort, clamp overlaps, drop empties), AI translate and AI grammar fix, export SRT/VTT/ASS, or generate from a video's auto captions.
+
+### Plugins, remote & extension
+
+- **Plugins** — drop a folder with `manifest.json` + `index.js` into `plugins/` and it runs on download/summary events. Ships with a webhook notifier (`WEBHOOK_URL`) and an organize-by-platform plugin. Manifests may carry an HMAC signature (`PLUGIN_SECRET`); unsigned plugins from outside the repo need `PLUGINS_ALLOW_UNSIGNED=1`.
+- **Telegram remote** — control downloads from Telegram while the server runs (`TELEGRAM_BOT_TOKEN`, optional `TELEGRAM_CHAT_IDS`): `/add <url> [quality]`, `/status <job>`, `/queue`, `/stop <job>`, `/library`, `/help`.
+- **Browser extension** — Chromium + Firefox, in `extension/` (also at `GET /api/extension.zip`): popup with server URL + token, one-click "Download this page", "Add to queue", right-click menu, and a floating button on video pages. The extension opens the site with `?url=` prefilled and the fetch starts automatically.
 
 ### Interface & Experience
 
-- Dark/light theme toggle (saved in localStorage).
+- **Page-wise UI** — Downloader, Library, Channels, AI Summary, Processing, Subtitles, Metadata and Settings pages, each with its own view (Settings has General / Download / AI Features / Network & Auth / Plugins / Remote Download / Extension / About tabs).
+- **7 themes** — Midnight, Light, Aurora, Sunset, Ocean, Forest, Candy (saved in localStorage).
 - **English / বাংলা language toggle** (saved in localStorage) — hero, hints, buttons, status lines, and subtitle options translate.
 - Detected-platform chip under the input (YouTube, TikTok, Instagram, Facebook, X, Pinterest, SoundCloud, and more).
 - Result cards with thumbnail, title, uploader, and duration.
@@ -169,15 +189,17 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 
 ### Command line
 
-- `primedownloader <url>` — download from the terminal (see [CLI](#cli) below).
-- `primedownloader doctor` — check node, ffmpeg, ffprobe, yt-dlp, deno, gallery-dl, disk space, and temp-dir writability.
+- `primedownloader <url>` — download from the terminal (see [CLI](#cli) below). `-q` now also takes `opus`.
+- `primedownloader doctor` — check node, ffmpeg, ffprobe, yt-dlp, deno, gallery-dl, disk space, and temp-dir writability, plus AI / plugin / Telegram feature state.
 - `primedownloader info <url>` — show title, channel, duration, and formats without downloading.
+- `primedownloader summary <url>` — AI summary from the terminal (needs an AI key).
+- `primedownloader library` — list the download library.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    U[Browser] --> F[Prime UI — single page]
+    U[Browser] --> F[Prime UI — page-wise]
     F --> API[Express Application]
 
     API --> R[Resolve]
@@ -219,22 +241,55 @@ https://primedownloaderx.onrender.com
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/` | Prime UI (single page) |
+| `GET` | `/` | Prime UI (page-wise) |
 | `GET` | `/health` | Liveness + engine (`{"ok": true, "ytdlp": "available"\|"missing", "engine": "ytdlp+proxy"\|"proxy-only"}`) |
-| `GET` | `/api/doctor` | System check: node, ffmpeg, ffprobe, yt-dlp, deno, gallery-dl versions, disk free, temp-dir writable |
+| `GET` | `/api/doctor` | System check: node, ffmpeg, ffprobe, yt-dlp, deno, gallery-dl versions, disk free, temp-dir writable — plus `features` (AI provider, plugins, Telegram state) |
+| `GET` | `/api/extension.zip` | The browser extension as a `.zip` (generated from the repo's `extension/` folder) |
 | `GET` | `/static/prime.png` | Logo / favicon |
 | `GET` | `/static/og-image.png` | Open Graph image (1200×630) |
+
+### Library, channels & metadata
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/library?q=&platform=&limit=` | Server-side download library (persistent JSON file) |
+| `DELETE` | `/api/library/:id` / `/api/library` | Delete one entry / clear the library |
+| `GET` | `/api/channels` | Followed channels |
+| `POST` | `/api/channels` | `{url, autoDownload?}` — follow a channel |
+| `DELETE` | `/api/channels/:id` | Unfollow |
+| `POST` | `/api/channels/:id/auto` | `{autoDownload}` — toggle auto-download |
+| `POST` | `/api/channels/:id/check` | Check for new videos since the last check |
+| `GET` | `/api/metadata?url=&comments=` | Full metadata without downloading: description, stats, tags, chapters, thumbnails, comments (capped) |
+
+### AI, processing & subtitles
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/summary/status` | AI provider state (which keys are set) |
+| `POST` | `/api/summary` | `{url, lang?}` → AI summary from the transcript (503 when no provider key is set) |
+| `POST` | `/api/process` | `{job, instruction}` → natural-language ffmpeg edit of a finished file |
+| `GET` | `/api/process/file?job=&out=` | Download the processed file |
+| `POST` | `/api/subtitles/parse` | `{text, format}` → cue list |
+| `POST` | `/api/subtitles/fix` | `{cues}` → sorted, overlaps clamped, empties dropped |
+| `POST` | `/api/subtitles/replace` | `{cues, find, replace}` → find/replace across cues |
+| `POST` | `/api/subtitles/export` | `{cues, format: 'srt' \| 'vtt' \| 'ass'}` → subtitle file |
+| `POST` | `/api/subtitles/translate` | `{cues, targetLang}` → AI translation (needs an AI key) |
+| `POST` | `/api/subtitles/grammar` | `{cues}` → AI grammar fix (needs an AI key) |
+| `POST` | `/api/subtitles/generate` | `{url, lang?}` → cues from the video's auto captions |
+| `GET` | `/api/plugins` | Loaded plugins + Telegram remote state |
+| `POST` | `/api/plugins/reload` | Reload plugins from disk |
+| `POST` | `/api/jobs/:id/stop` | Stop a running download (live streams especially) |
 
 ### Resolve & Download
 
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/resolve` | `{url}` → info + formats + `platform` + `engine` (`ytdlp` \| `proxy`) + `source` |
-| `POST` | `/api/prepare` | `{url, format}` (formatId from resolve; YouTube also `{format: 'mp3' \| 'm4a', bitrate, subs: 'none' \| 'embed' \| 'file', subLangs}`) → job id + download URL |
+| `POST` | `/api/prepare` | `{url, format}` (formatId from resolve; YouTube also `{format: 'mp3' \| 'm4a' \| 'opus', bitrate, subs: 'none' \| 'embed' \| 'file', subLangs, sponsorblock: 'none' \| 'remove' \| 'remove-all' \| 'mark' \| 'mark-all', speedLimit, start, end, live}`) → job id + download URL |
 | `GET` | `/api/prepare?job=<id>` | Poll a pending job until ready (status `pending` \| `queued` \| `ready`, plus `progress`, `speed`, `eta`, `step`) |
 | `GET` | `/api/progress?job=<id>` | Server-Sent Events: live `status` / `progress` / `speed` / `eta` / `step` events, then `downloadUrl` + `subsUrl` when done |
 | `GET` | `/api/download?job=<id>` | Download the finished file |
-| `GET` | `/api/mp3?job=<id>&bitrate=` | MP3 the same way (128 / 192 / 320 kbps); serves M4A when the job's audio format is `m4a` |
+| `GET` | `/api/mp3?job=<id>&bitrate=` | MP3 the same way (128 / 192 / 320 kbps); serves M4A when the job's audio format is `m4a`, Opus when it is `opus` |
 | `GET` | `/api/subs?job=<id>` | Download the job's subtitle file (`.srt`) |
 | `POST` | `/api/zip` | `{jobs: [<id>, ...]}` (up to 10 finished yt-dlp jobs) → one `.zip`, `X-Zipped-Count` header |
 | `GET` / `POST` / `DELETE` | `/api/cookies` | Cookies file state / save a Netscape `cookies.txt` (text/plain, 256 KB cap) / clear it |
@@ -403,7 +458,7 @@ PrimeDownloader/
 │   ├── server.js            # entrypoint (PrimeDownloader listening log)
 │   ├── app.js               # Express app, static /static, rate limits
 │   ├── views/
-│   │   └── index.html       # Prime UI (single page)
+│   │   └── index.html       # Prime UI (page-wise: Downloader, Library, Channels, AI, Processing, Subtitles, Metadata, Settings; 7 themes)
 │   ├── public/
 │   │   ├── prime.png        # logo / favicon
 │   │   └── og-image.png     # Open Graph image 1200x630
@@ -412,12 +467,20 @@ PrimeDownloader/
 │   │   ├── resolve.js       # POST /api/resolve
 │   │   ├── prepare.js       # POST/GET /api/prepare (jobs, queue, gallery-dl fallback)
 │   │   ├── download.js      # GET /api/download
-│   │   ├── mp3.js           # GET /api/mp3 (+ M4A)
+│   │   ├── mp3.js           # GET /api/mp3 (+ M4A, Opus)
 │   │   ├── progress.js      # GET /api/progress (SSE live progress)
 │   │   ├── zip.js           # POST /api/zip (bundle finished jobs)
 │   │   ├── subs.js          # GET /api/subs (.srt download)
 │   │   ├── cookies.js       # GET/POST/DELETE /api/cookies
 │   │   ├── doctor.js        # GET /api/doctor
+│   │   ├── library.js       # GET/DELETE /api/library (persistent download library)
+│   │   ├── channels.js      # /api/channels (follow / check / auto-download)
+│   │   ├── metadata.js      # GET /api/metadata (info + comments, no download)
+│   │   ├── summary.js       # POST /api/summary (AI summary)
+│   │   ├── process.js       # POST /api/process (natural-language ffmpeg edits)
+│   │   ├── subtitles.js     # /api/subtitles (workshop: parse / fix / translate / export)
+│   │   ├── plugins.js       # GET /api/plugins (loaded plugins + Telegram state)
+│   │   ├── jobs.js          # POST /api/jobs/:id/stop
 │   │   ├── transcript.js    # POST /api/transcript
 │   │   ├── playlist.js      # POST /api/playlist
 │   │   ├── youtube-search.js # POST /api/youtube-search (mattw, yt-dlp fallback)
@@ -425,9 +488,17 @@ PrimeDownloader/
 │   │   ├── spotify-search.js # POST /api/spotify-search (no key)
 │   │   └── tiktok-search.js # POST /api/tiktok-search (SerpBase key)
 │   ├── services/
-│   │   ├── ytdlp.js         # yt-dlp engine (info / playlist / search / download, subs, M4A)
+│   │   ├── ytdlp.js         # yt-dlp engine (info / playlist / search / download, subs, M4A/Opus, SponsorBlock, speed limit, sections, live)
 │   │   ├── gallerydl.js     # gallery-dl engine (image galleries, fallback)
-│   │   ├── doctor.js        # system checks (node/ffmpeg/yt-dlp/deno/gallery-dl/disk)
+│   │   ├── doctor.js        # system checks (node/ffmpeg/yt-dlp/deno/gallery-dl/disk) + feature state
+│   │   ├── library.js       # persistent download library (data/library.json)
+│   │   ├── channels.js      # channel follow store + checker
+│   │   ├── metadata.js      # full metadata + comments via yt-dlp
+│   │   ├── llm.js           # Gemini / OpenAI / Ollama client (summary, subtitle AI)
+│   │   ├── processor.js     # natural-language instruction → ffmpeg args
+│   │   ├── plugins.js       # plugin loader + hooks (signatures for custom dirs)
+│   │   ├── remote.js        # Telegram remote control bot
+│   │   ├── subtitles.js     # SRT/VTT/ASS parse / fix / export
 │   │   ├── mediadl.js       # MEDIA_DL_API first choice (btch backend)
 │   │   ├── ytinfo.js        # mattw.io YouTube info + search (YT_VDOINFO engine)
 │   │   ├── soundcloud.js    # SoundCloud api-v2 search (client_id discovery)
@@ -445,14 +516,17 @@ PrimeDownloader/
 │   │   ├── universal.js     # freeapi.pro client
 │   │   └── upstream.js      # shared fetch + UpstreamError
 │   └── utils/
-│       ├── store.js         # in-memory jobs + cache + FIFO queue
+│       ├── store.js         # in-memory jobs + cache + FIFO queue + running-process registry (stop)
 │       ├── rate-limit.js    # per-IP limiter
 │       ├── errors.js        # per-cause friendly errors (private/login/geo/copyright/DRM/…)
 │       ├── netguard.js      # SSRF guard (public-IP only)
 │       ├── runtime.js       # cookies file store (0600, OS temp dir)
 │       ├── access.js        # optional access-token gate for /api/*
 │       └── helpers.js
-├── cli.js                   # `primedownloader` CLI (download / info / doctor)
+├── plugins/                 # built-in plugins (webhook notifier, organize-by-platform)
+├── extension/               # browser extension (Chromium MV3 + Firefox MV2)
+├── data/                    # created at runtime: library.json, channels.json
+├── cli.js                   # `primedownloader` CLI (download / info / doctor / summary / library)
 ├── config/
 │   └── index.js             # env config
 ├── scripts/
@@ -511,7 +585,8 @@ npm run ui-check    # Playwright UI check, desktop 1440 + mobile 390
 The project has been locally verified with:
 
 - **185/194 `npm run verify` checks passing** (2026-12-17). The 9 failures are upstream issues, not regressions: 7 Pinterest (Pinterest returns "Access denied by the platform" from this server — identical on the unmodified code) and 2 Instagram handle checks (the upstream answer carried no handle that run — the same check also fails on the unmodified code).
-- **39/46 `npm run ui-check` checks passing** (2026-12-17), 5 failed, 2 skipped — identical to the unmodified code (same 5 upstream-metadata failures, same 2 VM-tunnel skips).
+- **38/46 `npm run ui-check` checks passing** (2026-12-17), 6 failed, 2 skipped — the same 5 upstream-metadata failures as the unmodified code (same 2 VM-tunnel skips); the 6th failure flips between runs (IG avatar once, fetch-button fill animation once) — timing flakiness in the VM, not a regression.
+- **New features verified live (2026-12-17):** Opus download is a real Ogg Opus file (66,195 bytes) cut to 5.02s by the time-range option; metadata fetch returns title/uploader/451M views/20M likes/3 comments/tags; channel check finds "Me at the zoo" as a new video; subtitle parse (3 cues) + auto-fix (overlap clamped, empty cue dropped); extension `.zip` serves all 11 files; summary without a key answers 503 with setup instructions; stop kills a running job (`stopped: true`); "convert to wav" produces a real RIFF WAVE PCM file (962,670 bytes); both plugins load (organize, webhook); page-wise UI check 21/21, 0 JS errors.
 - No upstream URL/token leak in any API response (checked in verify).
 
 These are local verification results, not a guarantee of identical behavior on every deployment or device.
@@ -576,7 +651,18 @@ Yes — Docker (Render, Railway, any VPS) or plain `npm start`. Set `ACCESS_TOKE
 
 ## Changelog
 
-### Latest — ZIP, live progress, subtitles, M4A, gallery-dl, CLI, EN/BN
+### Latest — page-wise UI, library, channels, AI, plugins, Telegram remote, extension, 7 themes
+
+- Page-wise UI: Downloader, Library, Channels, AI Summary, Processing, Subtitles, Metadata, Settings (8 settings tabs)
+- 7 themes: Midnight, Light, Aurora, Sunset, Ocean, Forest, Candy
+- Download Library (persistent, server-side), Channel Follow (YouTube/Bilibili/Youku, auto-download), Metadata Fetcher (description, stats, tags, chapters, comments)
+- AI Video Summary (Gemini/OpenAI/Ollama), AI Video Processing (plain-English ffmpeg edits), Subtitle Workshop (SRT/VTT/ASS, auto-fix, AI translate, AI grammar, auto-caption generation)
+- Opus audio, time-range cut, live-stream recording with stop, SponsorBlock, speed limit, metadata/thumbnail embedding
+- Plugin system (webhook notifier + organize-by-platform built in, HMAC signatures), Telegram remote control (`/add`, `/status`, `/queue`, `/stop`, `/library`, `/help`)
+- Browser extension (Chromium + Firefox) served at `GET /api/extension.zip`; `?url=` deep link starts a fetch
+- CLI: `summary`, `library`, `-q opus`; doctor reports AI/plugin/Telegram state
+
+### Earlier — ZIP, live progress, subtitles, M4A, gallery-dl, CLI, EN/BN
 
 - ZIP bundles (up to 10 finished jobs), auto-delete TTL for temp files
 - Live progress over SSE (percent / speed / ETA / step), polling fallback kept

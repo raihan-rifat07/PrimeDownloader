@@ -78,6 +78,26 @@ let jobStarter = null;
 function registerJobStarter(fn) {
   jobStarter = fn;
 }
+// Running yt-dlp child processes, so a live (or stuck) download can be
+// stopped from POST /api/jobs/:id/stop.
+const jobProcesses = new Map();
+function registerJobProcess(id, child) {
+  if (child) jobProcesses.set(id, child);
+}
+function stopJobProcess(id) {
+  const child = jobProcesses.get(id);
+  if (!child) return false;
+  try {
+    child.kill('SIGTERM');
+    setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 5000).unref?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
+function clearJobProcess(id) {
+  jobProcesses.delete(id);
+}
 function drainQueue() {
   if (!jobStarter) return;
   while (activeDownloadCount() < config.maxConcurrentDownloads) {
@@ -117,5 +137,8 @@ module.exports = {
   activeDownloadCountForIp,
   queuedJobCount,
   registerJobStarter,
-  drainQueue
+  drainQueue,
+  registerJobProcess,
+  stopJobProcess,
+  clearJobProcess
 };

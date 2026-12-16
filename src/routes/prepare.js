@@ -21,13 +21,19 @@ const {
   activeDownloadCountForIp,
   queuedJobCount,
   registerJobStarter,
+  registerJobProcess,
+  stopJobProcess,
+  clearJobProcess,
   drainQueue
 } = require('../utils/store');
 const router = express.Router();
 const INVALID_URL_ERROR = 'That does not look like a supported link. Paste a YouTube, TikTok, Instagram, Facebook, X, Pinterest or SoundCloud link.';
 const MP3_BITRATES = ['128', '192', '320'];
-const AUDIO_FORMATS = ['mp3', 'm4a'];
+const AUDIO_FORMATS = ['mp3', 'm4a', 'opus'];
 const SUBS_MODES = ['none', 'embed', 'file'];
+const SB_MODES = ['none', 'remove', 'remove-all', 'mark', 'mark-all'];
+const library = require('../services/library');
+const plugins = require('../services/plugins');
 const EXT_CONTENT_TYPE = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -169,6 +175,13 @@ function runYtdlpJob(jobId, job) {
     audioFormat: job.audioFormat || 'mp3',
     subs: job.subs || 'none',
     subLangs: job.subLangs || config.subLangs,
+    sponsorblock: job.sponsorblock || config.sponsorblockDefault || 'none',
+    speedLimit: job.speedLimit || config.downloadSpeedLimit || '',
+    start: job.start,
+    end: job.end,
+    embedMetadata: config.embedMetadata,
+    embedThumbnail: config.embedThumbnail,
+    live: job.live === true,
     onProgress: p => {
       updateJob(jobId, {
         status: 'downloading',
@@ -179,14 +192,21 @@ function runYtdlpJob(jobId, job) {
       });
     }
   });
+  registerJobProcess(jobId, child);
   child.on('close', async code => {
+    clearJobProcess(jobId);
+    const current = getJob(jobId);
+    // User-stopped jobs keep their "Stopped by the user." message.
+    if (current && current.status === 'error' && current.error === 'Stopped by the user.') {
+      drainQueue();
+      return;
+    }
     if (code === 0) {
       const file = ytdlp.findFinishedFile(jobId, job.media, job.audioFormat || 'mp3');
       await finishYtdlpFile(jobId, file, job.media, job.hasAudio);
       return;
     }
     const errMsg = getError();
-    const current = getJob(jobId);
     const canRetry = job.media !== 'audio' && current && current.progressiveUrl && !current.retryAttempted && /not available/i.test(errMsg);
     if (canRetry) {
       updateJob(jobId, {
@@ -211,6 +231,7 @@ function runYtdlpJob(jobId, job) {
     drainQueue();
   });
   child.on('error', () => {
+    clearJobProcess(jobId);
     updateJob(jobId, {
       status: 'error',
       error: 'Failed to start the download.'
@@ -243,6 +264,11 @@ function startYtdlpJob({
   subs,
   subLangs,
   audioFormat,
+  sponsorblock,
+  speedLimit,
+  start,
+  end,
+  live,
   ip
 }) {
   const jobId = createJob({
@@ -260,6 +286,11 @@ function startYtdlpJob({
     subs: SUBS_MODES.includes(subs) ? subs : 'none',
     subLangs: String(subLangs || config.subLangs).slice(0, 60),
     audioFormat: AUDIO_FORMATS.includes(audioFormat) ? audioFormat : 'mp3',
+    sponsorblock: SB_MODES.includes(sponsorblock) ? sponsorblock : 'none',
+    speedLimit: typeof speedLimit === 'string' ? speedLimit.slice(0, 20) : '',
+    start: start != null && Number(start) >= 0 ? Number(start) : null,
+    end: end != null && Number(end) > 0 ? Number(end) : null,
+    live: live === true,
     ip: ip || null,
     status: 'pending',
     expiresAt: Date.now() + Math.max(1, config.fileTtlMinutes) * 60 * 1000
@@ -301,6 +332,13 @@ async function finishYtdlpFile(jobId, file, media, hasAudio) {
     if (subsFile) patch.subsFile = subsFile;
   } catch {}
   updateJob(jobId, patch);
+  const job = getJob(jobId);
+  try {
+    library.record({ title: job && job.title ? job.title : 'Untitled', url: job ? job.url : '', platform: job ? job.platform : '', media, file, size: fs.existsSync(file) ? fs.statSync(file).size : null });
+  } catch {}
+  try {
+    plugins.runHook('onDownloadComplete', { title: job ? job.title : '', url: job ? job.url : '', platform: job ? job.platform : '', media, file }).catch(() => {});
+  } catch {}
   drainQueue();
 }
 async function tryProgressiveRescue(jobId, job) {
@@ -435,8 +473,20 @@ router.post('/', async (req, res) => {
     format,
     bitrate,
     subs,
-    subLangs
+    subLangs,
+    sponsorblock,
+    speedLimit,
+    start,
+    end,
+    live
   } = req.body || {};
+  const extra = {
+    sponsorblock: SB_MODES.includes(sponsorblock) ? sponsorblock : undefined,
+    speedLimit: typeof speedLimit === 'string' ? speedLimit.slice(0, 20) : undefined,
+    start: start != null && Number(start) >= 0 ? Number(start) : undefined,
+    end: end != null && Number(end) > 0 ? Number(end) : undefined,
+    live: live === true
+  };
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
   const detected = platforms.detectPlatform(url);
   if (!detected) return res.status(400).json({
@@ -478,6 +528,7 @@ router.post('/', async (req, res) => {
           audioFormat: isAudio ? format : 'mp3',
           subs: SUBS_MODES.includes(subs) ? subs : 'none',
           subLangs: String(subLangs || config.subLangs).slice(0, 60),
+          ...extra,
           ip: clientIp
         });
         return res.json({
@@ -562,6 +613,7 @@ router.post('/', async (req, res) => {
         audioFormat,
         subs: SUBS_MODES.includes(subs) ? subs : 'none',
         subLangs: String(subLangs || config.subLangs).slice(0, 60),
+        ...extra,
         ip: clientIp
       });
       return res.json({
@@ -589,6 +641,7 @@ router.post('/', async (req, res) => {
             audioFormat: 'm4a',
             subs: 'none',
             subLangs: config.subLangs,
+            ...extra,
             ip: clientIp
           });
           return res.json({ status: 'pending', job: jobId });

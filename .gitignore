@@ -1,6 +1,8 @@
 node_modules/
 .env
 *.log
+# Runtime data: download library + followed channels (user data, per deploy)
+data/
 # yt-dlp binary downloaded at install/boot time (scripts/setup-ytdlp.js,
 # src/server.js boot fallback) — never commit the binary itself.
 bin/

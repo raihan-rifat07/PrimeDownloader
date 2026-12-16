@@ -42,6 +42,22 @@ async function checkAll() {
     tmp = { ok: false, detail: err.message };
   }
   checks.push({ name: 'temp-dir', ok: tmp.ok, detail: tmp.detail });
-  return { ok: checks.every(c => c.ok), generatedAt: new Date().toISOString(), checks };
+  // Feature state (informational — does not affect the overall ok).
+  const features = [];
+  try {
+    const llm = require('./llm');
+    const s = llm.providerStatus();
+    features.push({ name: 'ai', ok: Boolean(s.provider), detail: s.provider ? `provider: ${s.provider}` : 'no key — set GEMINI_API_KEY, OPENAI_API_KEY, or OLLAMA_BASE_URL' });
+  } catch {}
+  try {
+    const plugins = require('./plugins');
+    const list = plugins.loadPlugins();
+    features.push({ name: 'plugins', ok: true, detail: list.length ? list.map(p => p.name).join(', ') : 'none loaded' });
+  } catch {}
+  try {
+    const remote = require('./remote');
+    features.push({ name: 'telegram', ok: true, detail: remote.isEnabled() ? 'enabled' : 'off — set TELEGRAM_BOT_TOKEN' });
+  } catch {}
+  return { ok: checks.every(c => c.ok), generatedAt: new Date().toISOString(), checks, features };
 }
 module.exports = { checkAll };

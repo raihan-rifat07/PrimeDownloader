@@ -25,6 +25,14 @@ const spotifySearchRoute = require('./routes/spotify-search');
 const soundcloudSearchRoute = require('./routes/soundcloud-search');
 const youtubeSearchRoute = require('./routes/youtube-search');
 const tiktokSearchRoute = require('./routes/tiktok-search');
+const libraryRoute = require('./routes/library');
+const channelsRoute = require('./routes/channels');
+const metadataRoute = require('./routes/metadata');
+const summaryRoute = require('./routes/summary');
+const processRoute = require('./routes/process');
+const subtitlesRoute = require('./routes/subtitles');
+const pluginsRoute = require('./routes/plugins');
+const jobsRoute = require('./routes/jobs');
 const instagramProfileRoute = require('./routes/instagram-profile');
 const app = express();
 app.set('trust proxy', 1);
@@ -63,6 +71,26 @@ app.use('/api/zip', downloadLimit, zipRoute);
 app.use('/api/subs', downloadLimit, subsRoute);
 app.use('/api/cookies', apiLimit, cookiesRoute);
 app.use('/api/doctor', apiLimit, doctorRoute);
+app.use('/api/library', apiLimit, libraryRoute);
+app.use('/api/channels', apiLimit, channelsRoute);
+app.use('/api/metadata', apiLimit, metadataRoute);
+app.use('/api/summary', apiLimit, summaryRoute);
+app.use('/api/process', apiLimit, processRoute);
+app.use('/api/subtitles', apiLimit, subtitlesRoute);
+app.use('/api/plugins', apiLimit, pluginsRoute);
+app.use('/api/jobs', apiLimit, jobsRoute);
+// Browser extension bundle: zips the repo's extension/ folder on the fly.
+app.get('/api/extension.zip', (req, res) => {
+  const archiver = require('archiver');
+  const extDir = path.join(__dirname, '..', 'extension');
+  res.set('Content-Type', 'application/zip');
+  res.set('Content-Disposition', 'attachment; filename="prime-extension.zip"');
+  const archive = archiver('zip', { zlib: { level: 6 } });
+  archive.on('error', () => { if (!res.headersSent) res.status(502).json({ error: 'Failed to build the extension bundle.' }); });
+  archive.pipe(res);
+  archive.directory(extDir, 'prime-extension');
+  archive.finalize();
+});
 app.use((req, res) => res.status(404).json({
   error: 'Not found.'
 }));

@@ -35,8 +35,8 @@ router.get('/', async (req, res) => {
         error: 'Audio is not ready yet. Please try again.'
       });
     }
-    const audioFormat = job.audioFormat === 'm4a' ? 'm4a' : 'mp3';
-    res.set('Content-Type', audioFormat === 'm4a' ? 'audio/mp4' : 'audio/mpeg');
+    const audioFormat = job.audioFormat === 'm4a' ? 'm4a' : job.audioFormat === 'opus' ? 'opus' : 'mp3';
+    res.set('Content-Type', audioFormat === 'm4a' ? 'audio/mp4' : audioFormat === 'opus' ? 'audio/opus' : 'audio/mpeg');
     res.set('Content-Disposition', `attachment; filename="${sanitizeFilename(job.title, audioFormat)}"`);
     res.set('Cache-Control', 'no-store');
     res.sendFile(job.file, err => {

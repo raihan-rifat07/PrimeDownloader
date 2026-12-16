@@ -65,6 +65,88 @@
       --switch-bg: #CCCCCC;
       --circle-bg: #5f6368;
     }
+    /* 6 themes — Midnight is the default dark look above */
+    [data-theme="aurora"] {
+      --bg: #0d1526;
+      --fg: #e8f0ff;
+      --accent: #7dd3fc;
+      --accent-hover: #38bdf8;
+      --muted: #7d8aa5;
+      --card: #131f38;
+      --card-border: #24365c;
+      --success: #4ade80;
+      --error: #f87171;
+      --header-bg: rgba(19, 31, 56, 0.85);
+    }
+    [data-theme="sunset"] {
+      --bg: #1c1008;
+      --fg: #ffedd5;
+      --accent: #fb923c;
+      --accent-hover: #f97316;
+      --muted: #a08a76;
+      --card: #2a1a0e;
+      --card-border: #4a2f1a;
+      --success: #4ade80;
+      --error: #f87171;
+      --header-bg: rgba(42, 26, 14, 0.85);
+    }
+    [data-theme="ocean"] {
+      --bg: #06202a;
+      --fg: #d9f4ff;
+      --accent: #22d3ee;
+      --accent-hover: #06b6d4;
+      --muted: #6b93a3;
+      --card: #0a2e3d;
+      --card-border: #155e75;
+      --success: #4ade80;
+      --error: #f87171;
+      --header-bg: rgba(10, 46, 61, 0.85);
+    }
+    [data-theme="forest"] {
+      --bg: #0c1a10;
+      --fg: #dcfce7;
+      --accent: #86efac;
+      --accent-hover: #4ade80;
+      --muted: #6f8f78;
+      --card: #14261a;
+      --card-border: #234732;
+      --success: #4ade80;
+      --error: #f87171;
+      --header-bg: rgba(20, 38, 26, 0.85);
+    }
+    [data-theme="candy"] {
+      --bg: #221028;
+      --fg: #fce7f3;
+      --accent: #f472b6;
+      --accent-hover: #ec4899;
+      --muted: #a37ba0;
+      --card: #331640;
+      --card-border: #5b2a6e;
+      --success: #4ade80;
+      --error: #f87171;
+      --header-bg: rgba(51, 22, 64, 0.85);
+    }
+    .app-page { display: none; }
+    .app-page.active { display: block; }
+    .theme-select { background: var(--card); color: var(--fg); border: 1px solid var(--card-border); border-radius: 8px; padding: 6px 8px; font-size: 0.85rem; }
+    .lib-row, .chan-row { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+    .lib-row .t, .chan-row .t { flex: 1; min-width: 0; }
+    .lib-row .t b, .chan-row .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lib-row .t span, .chan-row .t span { color: var(--muted); font-size: 0.8rem; }
+    .mini-btn { background: var(--card); color: var(--fg); border: 1px solid var(--card-border); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; }
+    .mini-btn:hover { border-color: var(--accent); }
+    .settings-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+    .settings-tab { display: none; }
+    .settings-tab.active { display: block; }
+    .cue-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .cue-table td, .cue-table th { border: 1px solid var(--card-border); padding: 6px; font-size: 0.85rem; vertical-align: top; }
+    .cue-table input[type="text"], .cue-table textarea { width: 100%; background: transparent; color: var(--fg); border: none; font: inherit; resize: vertical; }
+    .cue-table input[type="number"] { width: 80px; background: var(--card); color: var(--fg); border: 1px solid var(--card-border); border-radius: 6px; padding: 4px; }
+    .adv-box { margin-top: 10px; }
+    .adv-grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+    .adv-grid label { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+    .adv-grid input[type="text"], .adv-grid input[type="number"] { width: 90px; background: var(--card); color: var(--fg); border: 1px solid var(--card-border); border-radius: 8px; padding: 6px 8px; }
+    .summary-box { background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 14px; margin-top: 12px; white-space: pre-wrap; line-height: 1.6; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     img, video { max-width: 100%; }
     body {
@@ -1518,12 +1600,14 @@
       <span class="text">Prime<span>Downloader</span></span>
     </a>
     <nav class="nav-links">
-      <a href="#top" class="nav-link active" data-nav="top">Downloader</a>
-      <a href="#search" class="nav-link" data-nav="search">Search</a>
-      <a href="#ig-profile" class="nav-link" data-nav="ig-profile">Profile</a>
-      <a href="#features" class="nav-link" data-nav="features">Features</a>
-      <a href="#how" class="nav-link" data-nav="how">How it works</a>
-      <a href="#platforms" class="nav-link" data-nav="platforms">Platforms</a>
+      <a class="nav-link active" data-page="downloader" onclick="showPage('downloader')">Downloader</a>
+      <a class="nav-link" data-page="library" onclick="showPage('library')">Library</a>
+      <a class="nav-link" data-page="channels" onclick="showPage('channels')">Channels</a>
+      <a class="nav-link" data-page="ai" onclick="showPage('ai')">AI Summary</a>
+      <a class="nav-link" data-page="processing" onclick="showPage('processing')">Processing</a>
+      <a class="nav-link" data-page="subtitles" onclick="showPage('subtitles')">Subtitles</a>
+      <a class="nav-link" data-page="metadata" onclick="showPage('metadata')">Metadata</a>
+      <a class="nav-link" data-page="settings" onclick="showPage('settings')">Settings</a>
       <a onclick="openModal('docs')" class="nav-link">API</a>
     </nav>
     <div class="nav-right">
@@ -1531,19 +1615,22 @@
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 5-6 4 5"/></svg>
         <span class="pk-text">Presskit</span>
       </a>
-      <label class="ui-switch">
-        <span class="label-text">Dark</span>
-        <input type="checkbox" id="themeToggle" checked>
-        <div class="slider"><div class="circle"></div></div>
-        <span class="label-text">Light</span>
-      </label>
+      <select id="themeSelect" class="theme-select" title="Theme" onchange="setTheme(this.value)">
+        <option value="midnight">Midnight</option>
+        <option value="light">Light</option>
+        <option value="aurora">Aurora</option>
+        <option value="sunset">Sunset</option>
+        <option value="ocean">Ocean</option>
+        <option value="forest">Forest</option>
+        <option value="candy">Candy</option>
+      </select>
       <span class="lang-toggle" style="display:flex;gap:4px;margin-left:8px;">
         <button class="pill lang-btn active" data-lang="en" onclick="setLang('en')" style="padding:4px 10px;">EN</button>
         <button class="pill lang-btn" data-lang="bn" onclick="setLang('bn')" style="padding:4px 10px;">বাংলা</button>
       </span>
     </div>
   </div>
-  <div class="page">
+  <div class="page app-page active" id="page-downloader">
    <div class="hero-col">
     <div class="hero-center">
       <h1 data-i18n="heroTitle">Download Any Video</h1>
@@ -1569,6 +1656,7 @@
         <button class="pill active" data-format="video" onclick="setFormat(this)">MP4</button>
         <button class="pill" data-format="mp3" onclick="setFormat(this)">MP3</button>
         <button class="pill" data-format="m4a" onclick="setFormat(this)">M4A</button>
+        <button class="pill" data-format="opus" onclick="setFormat(this)">Opus</button>
       </div>
       <select id="subsSel" class="subs-select" title="Subtitles">
         <option value="none" data-i18n="subsNone">No subtitles</option>
@@ -1578,6 +1666,23 @@
       <input id="subsLang" class="subs-lang" type="text" value="en" maxlength="20" title="Subtitle languages (e.g. en,bn)">
       <button class="fetch-btn" id="goBtn" onclick="go()">Fetch</button>
     </div>
+    <details class="adv-box">
+      <summary class="hint">Advanced — cut, SponsorBlock, speed limit, live</summary>
+      <div class="adv-grid">
+        <label>SponsorBlock
+          <select id="sbSel" class="subs-select">
+            <option value="none">Off</option>
+            <option value="remove">Remove segments</option>
+            <option value="mark">Mark chapters</option>
+          </select>
+        </label>
+        <label>Speed limit <input id="speedInput" type="text" placeholder="e.g. 2M" maxlength="10"></label>
+        <label>Cut from (s) <input id="cutStart" type="number" min="0" placeholder="0"></label>
+        <label>to (s) <input id="cutEnd" type="number" min="0" placeholder="0"></label>
+        <label><input id="liveToggle" type="checkbox"> Live stream</label>
+      </div>
+      <p class="hint">Cut uses seconds (e.g. 10 to 45). SponsorBlock skips sponsors, intros and outros. Speed limit like 500K or 2M. Live keeps recording until you stop it from the card.</p>
+    </details>
     <div id="tokenBar" class="hint" style="display:none;margin-top:10px;">
       <span data-i18n="tokenPrompt">This server needs an access token.</span>
       <input id="tokenInput" type="password" placeholder="Access token" style="margin-left:8px;">
@@ -1682,6 +1787,165 @@
      </div>
    </div>
   </div>
+  <div class="page app-page" id="page-library">
+    <div class="hero-col">
+      <div class="hero-center"><h1>Download Library</h1><div class="hero-sub"><span class="platform-badge">Every finished download, on this server</span></div></div>
+      <div class="search-row">
+        <input id="libSearch" type="text" placeholder="Search the library…" autocomplete="off" onkeydown="if(event.key==='Enter')loadLibrary()">
+        <button class="fetch-btn search-btn" onclick="loadLibrary()">Search</button>
+        <button class="mini-btn" onclick="clearLibrary()">Clear all</button>
+      </div>
+      <div id="libStatus" class="hint"></div>
+      <div id="libList"></div>
+    </div>
+  </div>
+  <div class="page app-page" id="page-channels">
+    <div class="hero-col">
+      <div class="hero-center"><h1>Followed Channels</h1><div class="hero-sub"><span class="platform-badge">YouTube · Bilibili · Youku — new videos, auto-download</span></div></div>
+      <div class="search-row">
+        <input id="chanUrl" type="text" placeholder="Channel URL — e.g. https://www.youtube.com/@NASA" autocomplete="off">
+        <button class="fetch-btn search-btn" onclick="followChannel()">Follow</button>
+      </div>
+      <label class="hint"><input id="chanAuto" type="checkbox"> Auto-download new videos</label>
+      <div id="chanStatus" class="hint"></div>
+      <div id="chanList"></div>
+    </div>
+  </div>
+  <div class="page app-page" id="page-ai">
+    <div class="hero-col">
+      <div class="hero-center"><h1>AI Video Summary</h1><div class="hero-sub"><span class="platform-badge">Gemini · OpenAI · Ollama</span></div></div>
+      <div class="search-row">
+        <input id="aiUrl" type="text" placeholder="YouTube video URL…" autocomplete="off">
+        <button class="fetch-btn search-btn" onclick="summarizeVideo()">Summarize</button>
+      </div>
+      <p class="hint" id="aiStatus">Needs an AI key on the server (GEMINI_API_KEY, OPENAI_API_KEY, or OLLAMA_BASE_URL).</p>
+      <div id="aiResult" class="summary-box" style="display:none;"></div>
+    </div>
+  </div>
+  <div class="page app-page" id="page-processing">
+    <div class="hero-col">
+      <div class="hero-center"><h1>Video Processing</h1><div class="hero-sub"><span class="platform-badge">Plain-English edits, powered by ffmpeg</span></div></div>
+      <p class="hint">Download a video first, then paste its job id (from the download card URL) and an instruction.</p>
+      <div class="search-row">
+        <input id="procJob" type="text" placeholder="Job id…" autocomplete="off">
+      </div>
+      <div class="search-row" style="margin-top:8px;">
+        <input id="procInstruction" type="text" placeholder='e.g. cut 0:10 to 0:45 — or "extract audio as mp3", "convert to webm", "resize to 720p", "mute", "2x speed"' autocomplete="off">
+        <button class="fetch-btn search-btn" onclick="processVideo()">Process</button>
+      </div>
+      <div id="procStatus" class="hint"></div>
+      <div id="procResult"></div>
+    </div>
+  </div>
+  <div class="page app-page" id="page-subtitles">
+    <div class="hero-col">
+      <div class="hero-center"><h1>Subtitle Workshop</h1><div class="hero-sub"><span class="platform-badge">SRT · VTT · ASS — edit, fix, translate</span></div></div>
+      <textarea id="subText" rows="5" placeholder="Paste SRT or VTT text here…"></textarea>
+      <div class="adv-grid">
+        <button class="mini-btn" onclick="parseSubs()">Load cues</button>
+        <button class="mini-btn" onclick="fixSubs()">Auto-fix</button>
+        <input id="subFind" type="text" placeholder="Find" style="width:110px;">
+        <input id="subReplace" type="text" placeholder="Replace with" style="width:110px;">
+        <button class="mini-btn" onclick="replaceSubs()">Replace</button>
+        <input id="subTargetLang" type="text" placeholder="Translate to (bn)" style="width:130px;">
+        <button class="mini-btn" onclick="translateSubs()">AI Translate</button>
+        <button class="mini-btn" onclick="grammarSubs()">AI Grammar Fix</button>
+        <select id="subExportFmt" class="subs-select"><option value="srt">SRT</option><option value="vtt">VTT</option><option value="ass">ASS</option></select>
+        <button class="mini-btn" onclick="exportSubs()">Export</button>
+      </div>
+      <p class="hint">Or generate from a video's auto captions:</p>
+      <div class="search-row">
+        <input id="subGenUrl" type="text" placeholder="Video URL…" autocomplete="off">
+        <button class="fetch-btn search-btn" onclick="generateSubs()">Generate</button>
+      </div>
+      <div id="subStatus" class="hint"></div>
+      <div id="subTable"></div>
+    </div>
+  </div>
+  <div class="page app-page" id="page-metadata">
+    <div class="hero-col">
+      <div class="hero-center"><h1>Metadata Fetcher</h1><div class="hero-sub"><span class="platform-badge">Info, description, comments &amp; thumbnails — no download</span></div></div>
+      <div class="search-row">
+        <input id="metaUrl" type="text" placeholder="Video URL…" autocomplete="off" onkeydown="if(event.key==='Enter')fetchMetadata()">
+        <button class="fetch-btn search-btn" onclick="fetchMetadata()">Fetch</button>
+      </div>
+      <div id="metaStatus" class="hint"></div>
+      <div id="metaResult"></div>
+    </div>
+  </div>
+  <div class="page app-page" id="page-settings">
+    <div class="hero-col">
+      <div class="hero-center"><h1>Settings</h1></div>
+      <div class="settings-tabs pill-group">
+        <button class="pill active" data-stab="general" onclick="showSettingsTab('general')">General</button>
+        <button class="pill" data-stab="download" onclick="showSettingsTab('download')">Download</button>
+        <button class="pill" data-stab="ai" onclick="showSettingsTab('ai')">AI Features</button>
+        <button class="pill" data-stab="network" onclick="showSettingsTab('network')">Network &amp; Auth</button>
+        <button class="pill" data-stab="plugins" onclick="showSettingsTab('plugins')">Plugins</button>
+        <button class="pill" data-stab="remote" onclick="showSettingsTab('remote')">Remote Download</button>
+        <button class="pill" data-stab="extension" onclick="showSettingsTab('extension')">Extension</button>
+        <button class="pill" data-stab="about" onclick="showSettingsTab('about')">About</button>
+      </div>
+      <div class="settings-tab active" id="stab-general">
+        <p class="hint">Theme</p>
+        <select id="themeSelect2" class="theme-select" onchange="setTheme(this.value)">
+          <option value="midnight">Midnight</option>
+          <option value="light">Light</option>
+          <option value="aurora">Aurora</option>
+          <option value="sunset">Sunset</option>
+          <option value="ocean">Ocean</option>
+          <option value="forest">Forest</option>
+          <option value="candy">Candy</option>
+        </select>
+        <p class="hint" style="margin-top:12px;">Language: use the EN / বাংলা buttons in the top bar. Browser history (Recent downloads) can be cleared from the Downloader page.</p>
+        <p class="hint">Server health: <a onclick="showPage('downloader')" style="cursor:pointer;text-decoration:underline;">open /api/doctor</a> — or run <code>node cli.js doctor</code>.</p>
+      </div>
+      <div class="settings-tab" id="stab-download">
+        <p class="hint">These are server settings (environment variables). Restart the server after changing them.</p>
+        <div class="summary-box">FILE_TTL_MINUTES=30 — finished files auto-delete after 30 min
+DELETE_AFTER_DOWNLOAD=1 — delete right after serving
+MAX_CONCURRENT_DOWNLOADS=3 — parallel downloads (rest wait in queue)
+MAX_ACTIVE_JOBS_PER_IP=3 — per-connection cap
+MAX_FILESIZE_BYTES=0 — 0 = unlimited
+EMBED_METADATA=1 / EMBED_THUMBNAIL=1 — embed into finished files
+SPONSORBLOCK_DEFAULT=none — none / remove / mark
+DOWNLOAD_SPEED_LIMIT= — e.g. 2M, empty = unlimited
+MAX_PLAYLIST_ITEMS=50</div>
+        <p class="hint">Per-download overrides live in the Advanced box on the Downloader page.</p>
+      </div>
+      <div class="settings-tab" id="stab-ai">
+        <p class="hint">AI summary, subtitle translate and grammar fix use one of these. Set the key in the server environment and restart.</p>
+        <div id="aiProviderStatus" class="summary-box">Loading…</div>
+      </div>
+      <div class="settings-tab" id="stab-network">
+        <p class="hint">Access token — if the server sets ACCESS_TOKEN, paste it here once (stored in this browser only).</p>
+        <div class="search-row">
+          <input id="settingsTokenInput" type="password" placeholder="Access token" autocomplete="off">
+          <button class="fetch-btn search-btn" onclick="saveSettingsToken()">Save</button>
+        </div>
+        <p class="hint">Cookies for login-only content live in the Cookies box on the Downloader page. SSRF guard is always on (BLOCK_PRIVATE_NETWORKS=1).</p>
+      </div>
+      <div class="settings-tab" id="stab-plugins">
+        <p class="hint">Plugins run on download/summary events. Drop a folder with manifest.json + index.js into plugins/ and reload. Unsigned plugins need PLUGINS_ALLOW_UNSIGNED=1 or a PLUGIN_SECRET signature.</p>
+        <button class="mini-btn" onclick="loadPlugins()">Reload plugins</button>
+        <div id="pluginList" style="margin-top:10px;"></div>
+      </div>
+      <div class="settings-tab" id="stab-remote">
+        <p class="hint">Control downloads from Telegram while the server runs. Set TELEGRAM_BOT_TOKEN (and optionally TELEGRAM_CHAT_IDS) in the server environment and restart.</p>
+        <div id="remoteStatus" class="summary-box">Loading…</div>
+        <p class="hint">Commands: /add &lt;url&gt; [quality] · /status &lt;job&gt; · /queue · /stop &lt;job&gt; · /library · /help</p>
+      </div>
+      <div class="settings-tab" id="stab-extension">
+        <p class="hint">Browser extension — send any video page to PrimeDownloader in one click (Chromium + Firefox).</p>
+        <p class="hint">1. Download the extension: <a href="/api/extension.zip" style="text-decoration:underline;">extension.zip</a> (generated from the repo's extension/ folder).<br>2. Chromium: chrome://extensions → Developer mode → Load unpacked → pick the unzipped folder.<br>3. Firefox: about:debugging → This Firefox → Load Temporary Add-on → pick manifest.json.<br>4. Click the extension icon, set your server URL (default is this site), then use the floating button on any video page or the right-click menu.</p>
+      </div>
+      <div class="settings-tab" id="stab-about">
+        <div class="summary-box">PrimeDownloader — Download Any Video, Ads Free.
+Node.js + Express + yt-dlp + gallery-dl. MP4 / MP3 / M4A / Opus, subtitles, playlists, transcripts, ZIP bundles, live progress, library, channels, AI summary, processing, subtitle workshop, metadata, plugins, Telegram remote, browser extension.
+No account, no ads, no tracking. Source: github.com/raihan-rifat07/PrimeDownloader</div>
+      </div>
+    </div>
+  </div>
   <footer class="footer">
     <div class="footer-tagline">Fast · Reliable · Ads Free</div>
     <div class="footer-divider"></div>
@@ -1704,22 +1968,56 @@
     <div class="modal-box" id="modalBox"><div id="modalContent"></div></div>
   </div>
   <script>
-    const toggleCheckbox = document.getElementById('themeToggle');
-    function toggleTheme() {
-      const isLight = toggleCheckbox.checked;
-      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
-      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    const THEMES = ['midnight', 'light', 'aurora', 'sunset', 'ocean', 'forest', 'candy'];
+    function setTheme(name) {
+      const t = THEMES.includes(name) ? name : 'midnight';
+      document.documentElement.setAttribute('data-theme', t === 'midnight' ? 'dark' : t);
+      localStorage.setItem('prime_theme', t);
+      const s1 = document.getElementById('themeSelect');
+      const s2 = document.getElementById('themeSelect2');
+      if (s1) s1.value = t;
+      if (s2) s2.value = t;
     }
-    toggleCheckbox.addEventListener('change', toggleTheme);
     (function loadTheme() {
-      const saved = localStorage.getItem('theme');
-      if (saved === 'light') {
-        toggleCheckbox.checked = true;
-        document.documentElement.setAttribute('data-theme', 'light');
-      } else {
-        toggleCheckbox.checked = false;
-        document.documentElement.setAttribute('data-theme', 'dark');
+      const saved = localStorage.getItem('prime_theme') || localStorage.getItem('theme') || 'midnight';
+      setTheme(saved === 'dark' ? 'midnight' : saved);
+    })();
+    const PAGES = ['downloader', 'library', 'channels', 'ai', 'processing', 'subtitles', 'metadata', 'settings'];
+    function showPage(name) {
+      const page = PAGES.includes(name) ? name : 'downloader';
+      for (const p of PAGES) {
+        const el = document.getElementById('page-' + p);
+        if (el) el.classList.toggle('active', p === page);
       }
+      document.querySelectorAll('.nav-link[data-page]').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+      try { history.replaceState(null, '', '#' + page); } catch {}
+      window.scrollTo(0, 0);
+      if (page === 'library') loadLibrary();
+      if (page === 'channels') loadChannels();
+      if (page === 'settings') { loadAiStatus(); loadPlugins(); }
+    }
+    function showSettingsTab(name) {
+      document.querySelectorAll('.settings-tab').forEach(el => el.classList.toggle('active', el.id === 'stab-' + name));
+      document.querySelectorAll('[data-stab]').forEach(b => b.classList.toggle('active', b.dataset.stab === name));
+      if (name === 'ai') loadAiStatus();
+      if (name === 'plugins' || name === 'remote') loadPlugins();
+    }
+    (function initPage() {
+      const hash = (location.hash || '').replace('#', '');
+      if (PAGES.includes(hash)) showPage(hash);
+      // Extension / shared link: ?url= prefills the box and starts the fetch.
+      try {
+        const q = new URLSearchParams(location.search);
+        const shared = q.get('url');
+        if (shared && /^https?:\/\//.test(shared)) {
+          const box = document.getElementById('urls');
+          if (box) {
+            box.value = shared;
+            showPage('downloader');
+            setTimeout(() => { try { go(); } catch {} }, 400);
+          }
+        }
+      } catch {}
     })();
     const I18N = {
       en: {
@@ -1798,7 +2096,7 @@
       applyLang();
     }
     function isAudioFormat() {
-      return currentFormat === 'mp3' || currentFormat === 'm4a';
+      return currentFormat === 'mp3' || currentFormat === 'm4a' || currentFormat === 'opus';
     }
     (function () {
       const origFetch = window.fetch.bind(window);
@@ -2812,7 +3110,12 @@
               format: isAudioFormat() ? currentFormat : formatId,
               bitrate: '320',
               subs: (document.getElementById('subsSel') || {}).value || 'none',
-              subLangs: (document.getElementById('subsLang') || {}).value || 'en'
+              subLangs: (document.getElementById('subsLang') || {}).value || 'en',
+              sponsorblock: (document.getElementById('sbSel') || {}).value || 'none',
+              speedLimit: ((document.getElementById('speedInput') || {}).value || '').trim(),
+              start: (document.getElementById('cutStart') || {}).value ? Number(document.getElementById('cutStart').value) : undefined,
+              end: (document.getElementById('cutEnd') || {}).value ? Number(document.getElementById('cutEnd').value) : undefined,
+              live: (document.getElementById('liveToggle') || {}).checked === true
             }),
           });
           const data = await res.json();
@@ -3129,6 +3432,254 @@
         }
       }
       if (btn) { btn.disabled = false; btn.textContent = t('downloadZip'); }
+    }
+    // ---- Library page ----
+    async function loadLibrary() {
+      const q = (document.getElementById('libSearch') || {}).value || '';
+      const list = document.getElementById('libList');
+      const status = document.getElementById('libStatus');
+      if (!list) return;
+      list.innerHTML = '<p class="hint">Loading…</p>';
+      try {
+        const res = await fetch('/api/library?q=' + encodeURIComponent(q) + '&limit=100');
+        const items = await res.json();
+        if (!Array.isArray(items) || !items.length) { list.innerHTML = '<p class="hint">Library is empty. Finished downloads are recorded here.</p>'; if (status) status.textContent = ''; return; }
+        if (status) status.textContent = items.length + ' entries';
+        list.innerHTML = items.map(i => `<div class="lib-row"><div class="t"><b>${esc(i.title || i.url || '')}</b><span>${esc(i.platform || '')} · ${esc(i.media || '')} · ${i.size ? (Math.round(i.size / 1024 / 1024 * 10) / 10) + ' MB' : ''} · ${esc((i.addedAt || '').slice(0, 10))}</span></div><button class="mini-btn" onclick="deleteLibrary('${i.id}')">Delete</button></div>`).join('');
+      } catch (err) {
+        list.innerHTML = '<p class="hint">Could not load the library.</p>';
+      }
+    }
+    async function deleteLibrary(id) {
+      await fetch('/api/library/' + encodeURIComponent(id), { method: 'DELETE' });
+      loadLibrary();
+    }
+    async function clearLibrary() {
+      if (!confirm('Clear the whole library?')) return;
+      await fetch('/api/library', { method: 'DELETE' });
+      loadLibrary();
+    }
+    // ---- Channels page ----
+    async function loadChannels() {
+      const list = document.getElementById('chanList');
+      if (!list) return;
+      try {
+        const res = await fetch('/api/channels');
+        const items = await res.json();
+        if (!Array.isArray(items) || !items.length) { list.innerHTML = '<p class="hint">No channels followed yet.</p>'; return; }
+        list.innerHTML = items.map(c => `<div class="chan-row"><div class="t"><b>${esc(c.title || c.url)}</b><span>${esc(c.url)}${c.newCount ? ' · ' + c.newCount + ' new' : ''}${c.lastCheckedAt ? ' · checked ' + esc(c.lastCheckedAt.slice(0, 10)) : ''}</span></div><button class="mini-btn" onclick="checkChannel('${c.id}')">Check</button><button class="mini-btn" onclick="toggleChanAuto('${c.id}', ${!c.autoDownload})">${c.autoDownload ? 'Auto: on' : 'Auto: off'}</button><button class="mini-btn" onclick="unfollowChannel('${c.id}')">Unfollow</button></div>`).join('');
+      } catch { list.innerHTML = '<p class="hint">Could not load channels.</p>'; }
+    }
+    async function followChannel() {
+      const url = (document.getElementById('chanUrl') || {}).value || '';
+      const auto = (document.getElementById('chanAuto') || {}).checked === true;
+      const status = document.getElementById('chanStatus');
+      if (!url) return;
+      try {
+        const res = await fetch('/api/channels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, autoDownload: auto }) });
+        const data = await res.json();
+        if (status) status.textContent = data.error || 'Followed.';
+        loadChannels();
+      } catch { if (status) status.textContent = 'Failed to follow.'; }
+    }
+    async function unfollowChannel(id) {
+      await fetch('/api/channels/' + encodeURIComponent(id), { method: 'DELETE' });
+      loadChannels();
+    }
+    async function toggleChanAuto(id, on) {
+      await fetch('/api/channels/' + encodeURIComponent(id) + '/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ autoDownload: on }) });
+      loadChannels();
+    }
+    async function checkChannel(id) {
+      const status = document.getElementById('chanStatus');
+      if (status) status.textContent = 'Checking…';
+      try {
+        const res = await fetch('/api/channels/' + encodeURIComponent(id) + '/check', { method: 'POST' });
+        const data = await res.json();
+        if (status) status.textContent = data.error || ((data.newVideos || []).length + ' new videos.');
+        if (data.newVideos && data.newVideos.length) {
+          const list = document.getElementById('chanList');
+          list.innerHTML = data.newVideos.map(v => `<div class="lib-row"><div class="t"><b>${esc(v.title || v.id)}</b><span>${esc(v.url)}</span></div><button class="mini-btn" onclick="downloadChannelVideo('${esc(v.url)}')">Download</button></div>`).join('') + list.innerHTML;
+        }
+        loadChannels();
+      } catch { if (status) status.textContent = 'Check failed.'; }
+    }
+    function downloadChannelVideo(url) {
+      document.getElementById('urls').value = url;
+      showPage('downloader');
+      go();
+    }
+    // ---- AI Summary page ----
+    async function loadAiStatus() {
+      const el = document.getElementById('aiProviderStatus');
+      if (!el) return;
+      try {
+        const res = await fetch('/api/summary/status');
+        const d = await res.json();
+        el.textContent = 'Active provider: ' + (d.provider || 'none') + ' — Gemini: ' + (d.gemini ? 'key set' : 'not set') + ' · OpenAI: ' + (d.openai ? 'key set' : 'not set') + ' · Ollama: ' + (d.ollama ? 'configured' : 'not set') + '. Set LLM_PROVIDER + LLM_MODEL to choose.';
+      } catch { el.textContent = 'Could not read AI status.'; }
+    }
+    async function summarizeVideo() {
+      const url = (document.getElementById('aiUrl') || {}).value || '';
+      const status = document.getElementById('aiStatus');
+      const box = document.getElementById('aiResult');
+      if (!url) return;
+      if (status) status.textContent = 'Summarizing… (transcript first, then the AI)';
+      if (box) box.style.display = 'none';
+      try {
+        const res = await fetch('/api/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+        const data = await res.json();
+        if (data.error) { if (status) status.textContent = data.error; return; }
+        if (status) status.textContent = (data.title || '') + ' — via ' + (data.provider || 'AI');
+        if (box) { box.textContent = data.summary; box.style.display = 'block'; }
+      } catch (err) { if (status) status.textContent = 'Failed: ' + err.message; }
+    }
+    // ---- Processing page ----
+    async function processVideo() {
+      const job = (document.getElementById('procJob') || {}).value || '';
+      const instruction = (document.getElementById('procInstruction') || {}).value || '';
+      const status = document.getElementById('procStatus');
+      const result = document.getElementById('procResult');
+      if (!job || !instruction) { if (status) status.textContent = 'Job id and instruction are both needed.'; return; }
+      if (status) status.textContent = 'Processing…';
+      try {
+        const res = await fetch('/api/process', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job, instruction }) });
+        const data = await res.json();
+        if (data.error) { if (status) status.textContent = data.error; return; }
+        if (status) status.textContent = 'Done: ' + (data.ops || []).map(o => o.type).join(', ');
+        if (result) result.innerHTML = `<a class="mini-btn" href="${data.downloadUrl}">Download processed file</a>`;
+      } catch (err) { if (status) status.textContent = 'Failed: ' + err.message; }
+    }
+    // ---- Subtitle Workshop page ----
+    let subCues = [];
+    function renderSubTable() {
+      const el = document.getElementById('subTable');
+      if (!el) return;
+      if (!subCues.length) { el.innerHTML = '<p class="hint">No cues loaded.</p>'; return; }
+      el.innerHTML = `<table class="cue-table"><tr><th>#</th><th>Start (s)</th><th>End (s)</th><th>Text</th></tr>${subCues.map((c, i) => `<tr><td>${i + 1}</td><td><input type="number" step="0.1" value="${c.start}" onchange="subCues[${i}].start=Number(this.value)"></td><td><input type="number" step="0.1" value="${c.end}" onchange="subCues[${i}].end=Number(this.value)"></td><td><textarea rows="2" onchange="subCues[${i}].text=this.value">${esc(c.text || '')}</textarea></td></tr>`).join('')}</table><p class="hint">${subCues.length} cues</p>`;
+    }
+    async function parseSubs() {
+      const text = (document.getElementById('subText') || {}).value || '';
+      const status = document.getElementById('subStatus');
+      try {
+        const res = await fetch('/api/subtitles/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+        const data = await res.json();
+        if (data.error) { if (status) status.textContent = data.error; return; }
+        subCues = data.cues || [];
+        if (status) status.textContent = subCues.length + ' cues loaded.';
+        renderSubTable();
+      } catch (err) { if (status) status.textContent = 'Failed: ' + err.message; }
+    }
+    async function fixSubs() {
+      const status = document.getElementById('subStatus');
+      const res = await fetch('/api/subtitles/fix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues: subCues }) });
+      const data = await res.json();
+      subCues = data.cues || subCues;
+      if (status) status.textContent = (data.fixes || []).join(' ') || 'No fixes needed.';
+      renderSubTable();
+    }
+    async function replaceSubs() {
+      const find = (document.getElementById('subFind') || {}).value || '';
+      const replace = (document.getElementById('subReplace') || {}).value || '';
+      const status = document.getElementById('subStatus');
+      const res = await fetch('/api/subtitles/replace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues: subCues, find, replace }) });
+      const data = await res.json();
+      subCues = data.cues || subCues;
+      if (status) status.textContent = (data.replaced || 0) + ' replacements.';
+      renderSubTable();
+    }
+    async function translateSubs() {
+      const targetLang = (document.getElementById('subTargetLang') || {}).value || 'bn';
+      const status = document.getElementById('subStatus');
+      if (status) status.textContent = 'Translating…';
+      const res = await fetch('/api/subtitles/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues: subCues, targetLang }) });
+      const data = await res.json();
+      if (data.error) { if (status) status.textContent = data.error; return; }
+      subCues = data.cues || subCues;
+      if (status) status.textContent = 'Translated to ' + targetLang + '.';
+      renderSubTable();
+    }
+    async function grammarSubs() {
+      const status = document.getElementById('subStatus');
+      if (status) status.textContent = 'Fixing grammar…';
+      const res = await fetch('/api/subtitles/grammar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues: subCues }) });
+      const data = await res.json();
+      if (data.error) { if (status) status.textContent = data.error; return; }
+      subCues = data.cues || subCues;
+      if (status) status.textContent = 'Grammar fixed.';
+      renderSubTable();
+    }
+    async function exportSubs() {
+      const fmt = (document.getElementById('subExportFmt') || {}).value || 'srt';
+      const res = await fetch('/api/subtitles/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cues: subCues, format: fmt }) });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'subtitles.' + fmt;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    async function generateSubs() {
+      const url = (document.getElementById('subGenUrl') || {}).value || '';
+      const status = document.getElementById('subStatus');
+      if (!url) return;
+      if (status) status.textContent = 'Generating from auto captions…';
+      try {
+        const res = await fetch('/api/subtitles/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+        const data = await res.json();
+        if (data.error) { if (status) status.textContent = data.error; return; }
+        subCues = data.cues || [];
+        if (status) status.textContent = subCues.length + ' cues from auto captions.';
+        renderSubTable();
+      } catch (err) { if (status) status.textContent = 'Failed: ' + err.message; }
+    }
+    // ---- Metadata page ----
+    async function fetchMetadata() {
+      const url = (document.getElementById('metaUrl') || {}).value || '';
+      const status = document.getElementById('metaStatus');
+      const out = document.getElementById('metaResult');
+      if (!url) return;
+      if (status) status.textContent = 'Fetching…';
+      try {
+        const res = await fetch('/api/metadata?url=' + encodeURIComponent(url));
+        const d = await res.json();
+        if (d.error) { if (status) status.textContent = d.error; if (out) out.innerHTML = ''; return; }
+        if (status) status.textContent = '';
+        if (out) {
+          out.innerHTML = `<div class="summary-box"><b>${esc(d.title || '')}</b>
+${esc(d.uploader || '')}${d.uploadDate ? ' · ' + esc(d.uploadDate) : ''}${d.durationSeconds != null ? ' · ' + Math.round(d.durationSeconds / 60) + ' min' : ''}
+Views: ${d.viewCount ?? '—'} · Likes: ${d.likeCount ?? '—'} · Comments: ${d.commentCount ?? '—'}
+${d.description ? '\n' + esc(d.description.slice(0, 800)) : ''}
+${d.tags && d.tags.length ? '\nTags: ' + esc(d.tags.join(', ')) : ''}
+${d.chapters && d.chapters.length ? '\nChapters: ' + d.chapters.map(c => esc(c.title)).join(' · ') : ''}</div>
+${d.thumbnail ? `<img src="${esc(d.thumbnail)}" style="max-width:100%;border-radius:10px;margin-top:10px;">` : ''}
+${d.comments && d.comments.length ? `<div class="summary-box" style="margin-top:10px;">${d.comments.slice(0, 10).map(c => `<p><b>${esc(c.author)}</b>: ${esc(c.text)}</p>`).join('')}</div>` : ''}`;
+        }
+      } catch (err) { if (status) status.textContent = 'Failed: ' + err.message; }
+    }
+    // ---- Settings page ----
+    function saveSettingsToken() {
+      const v = (document.getElementById('settingsTokenInput') || {}).value || '';
+      if (v) localStorage.setItem('prime_token', v.trim());
+      document.getElementById('settingsTokenInput').value = '';
+      alert('Token saved in this browser.');
+    }
+    async function loadPlugins() {
+      const list = document.getElementById('pluginList');
+      const remoteEl = document.getElementById('remoteStatus');
+      try {
+        const res = await fetch('/api/plugins');
+        const d = await res.json();
+        if (list) {
+          const ps = d.plugins || [];
+          list.innerHTML = ps.length ? ps.map(p => `<div class="lib-row"><div class="t"><b>${esc(p.name)} v${esc(p.version)}</b><span>${esc(p.description || '')} · hooks: ${esc((p.hooks || []).join(', ') || 'none')} · ${p.signed ? 'signed' : 'unsigned'}</span></div></div>`).join('') : '<p class="hint">No plugins loaded.</p>';
+          if (d.loadError) list.innerHTML += `<p class="hint">${esc(d.loadError)}</p>`;
+        }
+        if (remoteEl) remoteEl.textContent = 'Telegram remote: ' + (d.remote && d.remote.enabled ? (d.remote.running ? 'running — bot is polling' : 'enabled but not running') : 'off — set TELEGRAM_BOT_TOKEN and restart.');
+      } catch {
+        if (list) list.innerHTML = '<p class="hint">Could not load plugins.</p>';
+      }
     }
   </script>
 </body>

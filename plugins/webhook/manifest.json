@@ -1,0 +1,1 @@
+{"description":"POSTs a JSON event to WEBHOOK_URL when a download or summary finishes.","name":"webhook","version":"1.0.0"}
