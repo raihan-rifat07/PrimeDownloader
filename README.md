@@ -42,15 +42,42 @@
 
 <p align="center">
   <a href="#overview">Overview</a> ·
+  <a href="#quick-start">Quick Start</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#api-reference">API Reference</a> ·
   <a href="#installation">Installation</a> ·
-  <a href="#deployment">Deployment</a>
+  <a href="#deployment">Deployment</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#faq">FAQ</a>
 </p>
 
+> [!TIP]
+> **What's new:** ZIP bundles, live download progress (SSE), subtitles (embed or `.srt`), M4A audio, gallery-dl fallback for image posts, cookies for login-only content, a FIFO download queue, an optional access-token gate, a full CLI, and an English / বাংলা toggle. See [Features](#features) and the [Changelog](#changelog).
+
 ---
+
+## Quick Start
+
+```bash
+git clone https://github.com/raihan-rifat07/PrimeDownloader.git
+cd PrimeDownloader
+npm install
+npm start          # http://localhost:3000
+```
+
+No database, no account, no key needed. Paste a link, pick a quality, download.
+
+```bash
+# Or from the terminal — no browser at all:
+node cli.js "https://www.youtube.com/watch?v=jNQXAC9IVRw" -q 720
+node cli.js doctor   # check node, ffmpeg, yt-dlp, gallery-dl
+# npm link once, then the `primedownloader` command works anywhere.
+```
+
+> [!NOTE]
+> The Docker image ships with everything (ffmpeg, yt-dlp, gallery-dl, Deno). Local runs need only Node.js 20+ — without a `yt-dlp` binary the server still works in proxy-only mode.
 
 ## Screenshots
 
@@ -63,6 +90,18 @@ The preview above is the site's Open Graph image (`src/public/og-image.png`, 120
 ## Overview
 
 **PrimeDownloader** is a clean, ad-free media downloader web app. Paste a video link from YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee, or DramaBox — or several at once — pick a quality, and download. No accounts, no ads, no tracking.
+
+> [!NOTE]
+> **Privacy first:** the browser only ever talks to this backend. Upstream URLs, signed tokens, and cookies never leave the server — clients only see `/api/download?job=<random-uuid>`. Nothing is logged to a third party, and there is no database.
+
+> [!IMPORTANT]
+> **Cookies are secrets.** A `cookies.txt` unlocks login-only content, but it is a live session for that account. Never commit it, never paste it into a public issue, and clear it with `DELETE /api/cookies` when you are done.
+
+> [!WARNING]
+> **Live demo status:** the Render demo at https://primedownloaderx.onrender.com currently returns `Not Found` — the service needs a redeploy after the latest push. Run it locally or redeploy on Render to use the newest build.
+
+> [!CAUTION]
+> Download only content you have the right to download, and respect each platform's terms of service and applicable law. This tool does not bypass paywalls, DRM, or login walls — it downloads what the platform already serves publicly (or to your own logged-in session via your cookies).
 
 It runs on Node.js + Express. Non-YouTube links resolve through a
 **parallel race (first success wins)** — the main upstreams start at the
@@ -291,6 +330,9 @@ proxy upstreams, but the yt-dlp engine checks are skipped.
 
 ## Environment Variables
 
+<details>
+<summary><strong>Full variable table (click to expand)</strong></summary>
+
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `3000` | Server port |
@@ -330,6 +372,8 @@ proxy upstreams, but the yt-dlp engine checks are skipped.
 | `RATE_LIMIT_API` | `20` | Per-IP per-minute limit: resolve / prepare / transcript / playlist |
 | `RATE_LIMIT_DOWNLOAD` | `10` | Per-IP per-minute limit: download / mp3 |
 | `RESOLVE_CACHE_TTL_MS` | `600000` | Resolve cache TTL (10 min) |
+
+</details>
 
 ### Example Configuration
 
@@ -472,6 +516,86 @@ The project has been locally verified with:
 
 These are local verification results, not a guarantee of identical behavior on every deployment or device.
 
+## Troubleshooting
+
+> [!TIP]
+> Most failures are explained in plain language on the error card itself — the message tells you the cause (private video, login required, geo-blocked, and so on) instead of a raw error dump. `GET /api/doctor` tells you whether the server itself is healthy.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `Private video` | The video is private or unlisted | Open it while logged in, or add your `cookies.txt` |
+| `Login required` | The platform wants a logged-in session | Add cookies (UI → Cookies box, or `POST /api/cookies`) |
+| `Geo-blocked` | The video is not available in the server's country | Try a proxy upstream result, or run the server where it is available |
+| `Copyright / DRM` | The platform blocks the download | Spotify audio is DRM-protected by design — use the YouTube match instead |
+| `Live stream` | Live streams cannot be downloaded this way | Wait for the VOD, or record it |
+| `Removed / Not found` | The link is dead or the post was deleted | Check the URL in a browser |
+| `Rate-limited` | Too many requests (per-IP cap or upstream 429) | Wait a minute; the queue drains automatically |
+| `Timed out` | The upstream was slow | Retry — the race falls through to the next upstream |
+| `Queued` forever | All download slots are busy | The FIFO queue starts your job when a slot frees up; check `MAX_CONCURRENT_DOWNLOADS` |
+| `401` on every `/api/*` call | `ACCESS_TOKEN` is set and the token is missing/wrong | Enter the token in the UI prompt (stored in localStorage) |
+| yt-dlp fails on YouTube | YouTube changed something again | `npm run update-ytdlp`, or rebuild the Docker image for the latest yt-dlp |
+| `deno: not found` in doctor | Deno is only installed in the Docker image | Expected on a local install — YouTube works without it, it only improves some extractions |
+
+## FAQ
+
+<details>
+<summary><strong>Do I need an account or an API key?</strong></summary>
+
+No. Everything works keyless out of the box. The only optional keys are `TIKTOK_SEARCH_API_KEY` (free SerpBase key, for search-by-name on TikTok) and `SNAPGRAM_TURNSTILE_TOKEN` (browser-solved, short-lived, for one Instagram upstream).
+</details>
+
+<details>
+<summary><strong>Where do my downloads go?</strong></summary>
+
+Finished files live in the server temp dir and are deleted after serving (or when `FILE_TTL_MINUTES` expires, default 30 min). The browser never stores the file — it streams straight to your Downloads folder.
+</details>
+
+<details>
+<summary><strong>Can I download a whole playlist?</strong></summary>
+
+Yes — paste a `list=` link and it expands into individual videos (up to `MAX_PLAYLIST_ITEMS`, default 50). Use **Download All** or **Download as ZIP** to grab them in one go.
+</details>
+
+<details>
+<summary><strong>Why is there no sound on some downloads?</strong></summary>
+
+Some proxy upstreams return video-only files. The race holds a thin proxy win for up to 20s so yt-dlp can deliver the merged file with sound instead. If a file still has no audio, the server rejects it with a clear error rather than serving a silent file.
+</details>
+
+<details>
+<summary><strong>Does it work on my phone?</strong></summary>
+
+Yes — the UI is mobile-first, and the `primedownloader` CLI covers the terminal. The page works in any modern mobile browser; downloads land in the phone's Downloads folder.
+</details>
+
+<details>
+<summary><strong>Can I self-host it?</strong></summary>
+
+Yes — Docker (Render, Railway, any VPS) or plain `npm start`. Set `ACCESS_TOKEN` if you expose it publicly, and keep `BLOCK_PRIVATE_NETWORKS=1` on.
+</details>
+
+## Changelog
+
+### Latest — ZIP, live progress, subtitles, M4A, gallery-dl, CLI, EN/BN
+
+- ZIP bundles (up to 10 finished jobs), auto-delete TTL for temp files
+- Live progress over SSE (percent / speed / ETA / step), polling fallback kept
+- Subtitles: embed into the video or download as `.srt`, language picker
+- M4A audio alongside MP3
+- gallery-dl fallback for image posts and galleries (single file or ZIP)
+- Cookies support for login-only content, Deno in Docker
+- FIFO download queue with concurrency and per-IP caps, access-token gate, SSRF guard
+- Friendly per-cause errors, `/api/doctor` system check, `update-ytdlp` script
+- `primedownloader` CLI, English / বাংলা toggle, download history
+- Full API reference and config table in this README
+
+### Earlier
+
+- Search by name (YouTube / SoundCloud / Spotify / TikTok)
+- Instagram profile browser (posts / reels / stories)
+- Parallel upstream race with yt-dlp merge, transcript support
+- Dark/light theme, quality grid, Download All, per-URL error cards
+
 ## Implementation Notes
 
 ### Real Data
@@ -505,6 +629,15 @@ Video info, formats, and download links are extracted by yt-dlp on this server, 
 - [ ] Resume support for large downloads
 - [ ] More real-device UI verification
 - [ ] Production monitoring and structured logging
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+1. Fork the repo, create a branch, make your change.
+2. Run `npm run verify` and `npm run ui-check` — new features need a real live check, not a mocked one.
+3. Keep the UI single-page and dependency-light; keep upstream URLs and tokens server-side only.
+4. No credits or references to other projects in code, comments, or the README.
 
 ## Legal & Attribution
 
