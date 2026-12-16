@@ -37,6 +37,18 @@ const config = {
   ytdlpBin: process.env.YTDLP_BIN || '',
   maxDurationSeconds: Number(process.env.MAX_DURATION_SECONDS || 10800),
   ytdlpTimeoutMs: Number(process.env.YTDLP_TIMEOUT || 300) * 1000,
-  presskitUrl: process.env.PRESSKIT_URL || ''
+  presskitUrl: process.env.PRESSKIT_URL || '',
+  fileTtlMinutes: Number(process.env.FILE_TTL_MINUTES || 30),
+  deleteAfterDownload: process.env.DELETE_AFTER_DOWNLOAD === '1',
+  maxConcurrentDownloads: Number(process.env.MAX_CONCURRENT_DOWNLOADS || 3),
+  maxQueueSize: Number(process.env.MAX_QUEUE_SIZE || 50),
+  maxActiveJobsPerIp: Number(process.env.MAX_ACTIVE_JOBS_PER_IP || 3),
+  maxFilesizeBytes: Number(process.env.MAX_FILESIZE_BYTES || 0),
+  accessToken: process.env.ACCESS_TOKEN || '',
+  blockPrivateNetworks: process.env.BLOCK_PRIVATE_NETWORKS !== '0',
+  cookiesFile: process.env.COOKIES_FILE || '',
+  gallerydlBin: process.env.GALLERYDL_BIN || '',
+  subLangs: process.env.SUB_LANGS || 'en',
+  maxPlaylistItems: Number(process.env.MAX_PLAYLIST_ITEMS || 50)
 };
 module.exports = config;

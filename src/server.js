@@ -14,5 +14,9 @@ app.listen(config.port, async () => {
       dl = false;
     }
   }
-  console.log(`PrimeDownloader listening on :${config.port} (yt-dlp: ${dl ? 'available' : 'missing — proxy only'}, fallback upstream: ${config.ytsBaseUrl})`);
+  let gallery = false;
+  try {
+    gallery = await require('./services/gallerydl').isAvailable();
+  } catch {}
+  console.log(`PrimeDownloader listening on :${config.port} (yt-dlp: ${dl ? 'available' : 'missing — proxy only'}, gallery-dl: ${gallery ? 'available' : 'missing'}, fallback upstream: ${config.ytsBaseUrl})`);
 });

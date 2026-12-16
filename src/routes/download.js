@@ -74,12 +74,14 @@ router.get('/', async (req, res) => {
       });
     }
     const isPreview = req.query.preview === '1';
-    const filename = sanitizeFilename(job.title, job.media === 'audio' ? 'mp3' : 'mp4');
-    res.set('Content-Type', job.media === 'audio' ? 'audio/mpeg' : 'video/mp4');
+    const ext = job.media === 'zip' ? 'zip' : job.media === 'image' ? (job.file.split('.').pop() || 'jpg') : job.media === 'audio' ? (job.audioFormat === 'm4a' ? 'm4a' : 'mp3') : 'mp4';
+    const contentType = job.media === 'zip' ? 'application/zip' : job.media === 'image' ? `image/${ext === 'jpg' ? 'jpeg' : ext}` : job.media === 'audio' ? (job.audioFormat === 'm4a' ? 'audio/mp4' : 'audio/mpeg') : 'video/mp4';
+    const filename = sanitizeFilename(job.title, ext);
+    res.set('Content-Type', contentType);
     res.set('Content-Disposition', isPreview ? 'inline' : `attachment; filename="${filename}"`);
     res.set('Cache-Control', 'no-store');
     res.sendFile(job.file, err => {
-      if (!isPreview) fs.unlink(job.file, () => {});
+      if (!isPreview && config.deleteAfterDownload) fs.unlink(job.file, () => {});
       if (err && !res.headersSent) res.status(502).json({
         error: 'Download failed.'
       });

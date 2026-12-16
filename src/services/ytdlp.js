@@ -9,6 +9,15 @@ const config = require('../../config');
 const {
   UpstreamError
 } = require('./upstream');
+const {
+  friendlyError
+} = require('../utils/errors');
+const {
+  assertPublicUrl
+} = require('../utils/netguard');
+const {
+  getCookiesFile
+} = require('../utils/runtime');
 class EngineUnavailable extends Error {}
 const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux';
 function candidateBinaries() {
@@ -133,29 +142,21 @@ function runYtdlp(args, {
 }
 function friendlyYtdlpError(stderr) {
   const last = (stderr || '').trim().split('\n').filter(Boolean).pop() || 'yt-dlp failed.';
-  const msg = last.replace(/^ERROR:\s*/, '');
-  if (/Unsupported URL/i.test(msg)) return 'This URL is not supported.';
-  if (/Video unavailable|Private video/i.test(msg)) return 'This video is unavailable or private.';
-  if (/HTTP Error 403/i.test(msg)) return 'Access denied by the platform.';
-  if (/HTTP Error 404/i.test(msg)) return 'Video not found.';
-  if (/copyright/i.test(msg)) return 'Video blocked due to copyright.';
-  if (/not available in your country|geo/i.test(msg)) return 'This video is not available in the server region.';
-  if (/Sign in to confirm/i.test(msg)) return 'YouTube asked for sign-in for this video.';
-  return msg.length > 120 ? `${msg.slice(0, 120)}…` : msg;
+  return friendlyError(last.replace(/^ERROR:\s*/, ''), 'yt-dlp failed.');
 }
-function validateUrl(url) {
+function cookiesArgs() {
+  const file = getCookiesFile();
+  return file ? ['--cookies', file] : [];
+}
+async function validateUrl(url) {
   if (!url || typeof url !== 'string') throw new UpstreamError(400, 'No URL provided.');
-  let u;
+  let checked;
   try {
-    u = new URL(url.trim());
-  } catch {
-    throw new UpstreamError(400, 'That does not look like a valid URL.');
+    checked = await assertPublicUrl(url);
+  } catch (err) {
+    throw new UpstreamError(400, err.message);
   }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-    throw new UpstreamError(400, 'Only http(s) URLs are supported.');
-  }
-  if (u.username || u.password) throw new UpstreamError(400, 'URLs with credentials are not supported.');
-  return u.toString();
+  return checked;
 }
 const {
   ytThumbnailUrl,
@@ -285,7 +286,7 @@ function normalizeInfo(info, url) {
 }
 async function info(rawUrl) {
   if (!(await isAvailable())) throw new EngineUnavailable('yt-dlp binary not found');
-  const url = validateUrl(rawUrl);
+  const url = await validateUrl(rawUrl);
   let avatarPromise = null;
   const igMatch = url.match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]{5,30})/);
   if (igMatch) {
@@ -294,7 +295,7 @@ async function info(rawUrl) {
   }
   const {
     stdout
-  } = await runYtdlp(['--no-playlist', '-j', '--no-warnings', url], {
+  } = await runYtdlp(['--no-playlist', '-j', '--no-warnings', ...cookiesArgs(), url], {
     timeoutMs: 30000
   });
   const firstLine = stdout.split('\n').map(l => l.trim()).find(Boolean);
@@ -331,10 +332,10 @@ async function fillMissingProgressive(normalized, rawUrl) {
 }
 async function playlist(rawUrl) {
   if (!(await isAvailable())) throw new EngineUnavailable('yt-dlp binary not found');
-  const url = validateUrl(rawUrl);
+  const url = await validateUrl(rawUrl);
   const {
     stdout
-  } = await runYtdlp(['--flat-playlist', '-J', '--no-warnings', url], {
+  } = await runYtdlp(['--flat-playlist', '-J', '--no-warnings', ...cookiesArgs(), url], {
     timeoutMs: 60000
   });
   let parsed;
@@ -386,21 +387,48 @@ async function search(q, limit = 10) {
   }).filter(Boolean);
   return { source: 'youtube', query, results };
 }
+function parseProgressLine(line) {
+  const m = line.match(/\[download\]\s+([\d.]+)% of\s+([\d.]+\w+)(?:\s+at\s+([\d.]+\w+\/s))?(?:\s+ETA\s+([\d:]+))?/);
+  if (m) {
+    return {
+      percent: Number(m[1]),
+      size: m[2] || null,
+      speed: m[3] || null,
+      eta: m[4] || null,
+      step: 'downloading'
+    };
+  }
+  if (/\[ExtractAudio\]/.test(line)) return { step: 'extracting audio' };
+  if (/\[Merger\]/.test(line)) return { step: 'merging audio and video' };
+  if (/\[EmbedSubtitle\]/.test(line)) return { step: 'embedding subtitles' };
+  if (/\[ffmpeg\]/.test(line)) return { step: 'converting' };
+  return null;
+}
 function startDownload({
   jobId,
   url,
   media,
   formatId,
-  title
+  title,
+  audioFormat = 'mp3',
+  subs = 'none',
+  subLangs = 'en',
+  onProgress
 }) {
   const outTemplate = path.join(os.tmpdir(), `ytd-${jobId}.%(ext)s`);
-  const args = ['--no-playlist', '-o', outTemplate];
+  const args = ['--no-playlist', '--newline', '-o', outTemplate, ...cookiesArgs()];
+  if (config.maxFilesizeBytes > 0) args.push('--max-filesize', String(config.maxFilesizeBytes));
   if (media === 'audio') {
-    args.push('-x', '--audio-format', 'mp3');
+    args.push('-x', '--audio-format', audioFormat === 'm4a' ? 'm4a' : 'mp3');
   } else if (formatId) {
     args.push('-f', `${formatId}+bestaudio/best[acodec!=none]`, '--merge-output-format', 'mp4');
   } else {
     args.push('-f', 'bestvideo+bestaudio/best', '--merge-output-format', 'mp4');
+  }
+  if (subs === 'embed' || subs === 'file') {
+    args.push('--write-subs', '--sub-langs', String(subLangs || 'en').slice(0, 60));
+    if (subs === 'embed') args.push('--embed-subs');
+    else args.push('--convert-subs', 'srt');
   }
   args.push(url);
   const bin = findBinary();
@@ -408,8 +436,21 @@ function startDownload({
     timeout: config.ytdlpTimeoutMs
   });
   let stderr = '';
+  const handleChunk = d => {
+    const text = String(d);
+    if (typeof onProgress === 'function') {
+      for (const line of text.split('\n')) {
+        const parsed = parseProgressLine(line);
+        if (parsed) {
+          try { onProgress(parsed); } catch {}
+        }
+      }
+    }
+  };
+  child.stdout.on('data', handleChunk);
   child.stderr.on('data', d => {
     stderr += d;
+    handleChunk(d);
   });
   return {
     child,
@@ -417,14 +458,21 @@ function startDownload({
     getError: () => friendlyYtdlpError(stderr)
   };
 }
-function findFinishedFile(jobId, media) {
+function findFinishedFile(jobId, media, audioFormat = 'mp3') {
   const prefix = `ytd-${jobId}.`;
-  const ext = media === 'audio' ? '.mp3' : '.mp4';
+  const ext = media === 'audio' ? (audioFormat === 'm4a' ? '.m4a' : '.mp3') : media === 'zip' ? '.zip' : '.mp4';
   const dir = os.tmpdir();
   const files = fs.readdirSync(dir).filter(f => f.startsWith(prefix));
   if (!files.length) return null;
   const preferred = files.find(f => f.endsWith(ext));
   return path.join(dir, preferred || files[0]);
+}
+function findSubsFile(jobId) {
+  const prefix = `ytd-${jobId}.`;
+  const dir = os.tmpdir();
+  const files = fs.readdirSync(dir).filter(f => f.startsWith(prefix) && (f.endsWith('.srt') || f.endsWith('.vtt')));
+  if (!files.length) return null;
+  return path.join(dir, files[0]);
 }
 function fileHasAudio(file) {
   return new Promise(resolve => {
@@ -446,7 +494,8 @@ async function fetchDirectMedia(url, dest, {
   const {
     Readable
   } = require('node:stream');
-  const res = await fetch(url, {
+  const checkedUrl = await assertPublicUrl(url);
+  const res = await fetch(checkedUrl, {
     signal: AbortSignal.timeout(timeoutMs),
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
@@ -480,6 +529,7 @@ module.exports = {
   search,
   startDownload,
   findFinishedFile,
+  findSubsFile,
   fileHasAudio,
   fetchDirectMedia,
   fillMissingProgressive

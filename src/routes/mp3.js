@@ -35,11 +35,12 @@ router.get('/', async (req, res) => {
         error: 'Audio is not ready yet. Please try again.'
       });
     }
-    res.set('Content-Type', 'audio/mpeg');
-    res.set('Content-Disposition', `attachment; filename="${sanitizeFilename(job.title, 'mp3')}"`);
+    const audioFormat = job.audioFormat === 'm4a' ? 'm4a' : 'mp3';
+    res.set('Content-Type', audioFormat === 'm4a' ? 'audio/mp4' : 'audio/mpeg');
+    res.set('Content-Disposition', `attachment; filename="${sanitizeFilename(job.title, audioFormat)}"`);
     res.set('Cache-Control', 'no-store');
     res.sendFile(job.file, err => {
-      fs.unlink(job.file, () => {});
+      if (config.deleteAfterDownload) fs.unlink(job.file, () => {});
       if (err && !res.headersSent) res.status(502).json({
         error: 'Download failed.'
       });

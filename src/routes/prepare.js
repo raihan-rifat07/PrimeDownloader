@@ -2,9 +2,11 @@ const express = require('express');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const archiver = require('archiver');
 const config = require('../../config');
 const yts = require('../services/ytsdownloader');
 const ytdlp = require('../services/ytdlp');
+const gallerydl = require('../services/gallerydl');
 const platforms = require('../services/platforms');
 const {
   extractVideoId
@@ -14,11 +16,30 @@ const {
   cacheResolve,
   createJob,
   getJob,
-  updateJob
+  updateJob,
+  activeDownloadCount,
+  activeDownloadCountForIp,
+  queuedJobCount,
+  registerJobStarter,
+  drainQueue
 } = require('../utils/store');
 const router = express.Router();
 const INVALID_URL_ERROR = 'That does not look like a supported link. Paste a YouTube, TikTok, Instagram, Facebook, X, Pinterest or SoundCloud link.';
 const MP3_BITRATES = ['128', '192', '320'];
+const AUDIO_FORMATS = ['mp3', 'm4a'];
+const SUBS_MODES = ['none', 'embed', 'file'];
+const EXT_CONTENT_TYPE = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4'
+};
 async function getResolveInfo(url, media, format) {
   const videoId = extractVideoId(url);
   if (!videoId) return null;
@@ -84,15 +105,131 @@ async function getDirectInfo(url, detected) {
   const key = `${detected.platform}:${detected.id}`;
   const cached = getCachedResolve(key);
   if (cached) return cached;
-  const data = await platforms.resolveAny(url);
-  if (!data) return null;
-  cacheResolve(key, data);
-  return data;
+  let data = null;
+  try {
+    data = await platforms.resolveAny(url);
+  } catch {
+    data = null;
+  }
+  if (data && Array.isArray(data.formats) && data.formats.length > 0) {
+    cacheResolve(key, data);
+    return data;
+  }
+  try {
+    const gallery = await gallerydl.info(url);
+    if (gallery) {
+      const wrapped = {
+        platform: detected.platform,
+        engine: 'gallery-dl',
+        source: 'gallery-dl',
+        videoId: detected.id,
+        title: gallery.title,
+        thumbnail: '',
+        durationSeconds: null,
+        hasAudio: false,
+        formats: [{
+          formatId: 'gallery',
+          quality: gallery.ext.toUpperCase(),
+          ext: gallery.ext,
+          label: gallery.ext.toUpperCase()
+        }],
+        _direct: {
+          gallery: {
+            url: gallery.directUrl,
+            filename: gallery.filename || `media.${gallery.ext}`,
+            contentType: EXT_CONTENT_TYPE[gallery.ext] || 'application/octet-stream',
+            referer: null
+          }
+        }
+      };
+      cacheResolve(key, wrapped);
+      return wrapped;
+    }
+  } catch {}
+  if (data) {
+    cacheResolve(key, data);
+    return data;
+  }
+  return null;
 }
 function findYtdlpFormat(info, format) {
   if (!Array.isArray(info.formats)) return null;
   return info.formats.find(f => f.formatId === format) || info.formats.find(f => f.label === format || f.quality === format) || null;
 }
+function runYtdlpJob(jobId, job) {
+  const {
+    child,
+    getError
+  } = ytdlp.startDownload({
+    jobId,
+    url: job.url,
+    media: job.media,
+    formatId: job.formatId,
+    title: job.title,
+    audioFormat: job.audioFormat || 'mp3',
+    subs: job.subs || 'none',
+    subLangs: job.subLangs || config.subLangs,
+    onProgress: p => {
+      updateJob(jobId, {
+        status: 'downloading',
+        progressPercent: typeof p.percent === 'number' ? p.percent : undefined,
+        progressSpeed: p.speed || undefined,
+        progressEta: p.eta || undefined,
+        progressStep: p.step || undefined
+      });
+    }
+  });
+  child.on('close', async code => {
+    if (code === 0) {
+      const file = ytdlp.findFinishedFile(jobId, job.media, job.audioFormat || 'mp3');
+      await finishYtdlpFile(jobId, file, job.media, job.hasAudio);
+      return;
+    }
+    const errMsg = getError();
+    const current = getJob(jobId);
+    const canRetry = job.media !== 'audio' && current && current.progressiveUrl && !current.retryAttempted && /not available/i.test(errMsg);
+    if (canRetry) {
+      updateJob(jobId, {
+        retryAttempted: true
+      });
+      const file = path.join(os.tmpdir(), `ytd-${jobId}.mp4`);
+      try {
+        await ytdlp.fetchDirectMedia(current.progressiveUrl, file);
+        await finishYtdlpFile(jobId, file, job.media, job.hasAudio);
+      } catch {
+        updateJob(jobId, {
+          status: 'error',
+          error: errMsg
+        });
+      }
+      return;
+    }
+    updateJob(jobId, {
+      status: 'error',
+      error: errMsg
+    });
+    drainQueue();
+  });
+  child.on('error', () => {
+    updateJob(jobId, {
+      status: 'error',
+      error: 'Failed to start the download.'
+    });
+    drainQueue();
+  });
+}
+function tryStartYtdlpJob(jobId) {
+  if (activeDownloadCount() < config.maxConcurrentDownloads) {
+    const job = getJob(jobId);
+    if (!job) return false;
+    updateJob(jobId, { status: 'starting' });
+    runYtdlpJob(jobId, job);
+    return true;
+  }
+  updateJob(jobId, { status: 'queued' });
+  return false;
+}
+registerJobStarter((jobId, job) => runYtdlpJob(jobId, job));
 function startYtdlpJob({
   url,
   media,
@@ -102,7 +239,11 @@ function startYtdlpJob({
   videoId,
   bitrate,
   hasAudio,
-  progressiveUrl
+  progressiveUrl,
+  subs,
+  subLangs,
+  audioFormat,
+  ip
 }) {
   const jobId = createJob({
     type: 'ytdlp',
@@ -116,55 +257,14 @@ function startYtdlpJob({
     hasAudio: hasAudio === true,
     progressiveUrl: progressiveUrl || null,
     retryAttempted: false,
+    subs: SUBS_MODES.includes(subs) ? subs : 'none',
+    subLangs: String(subLangs || config.subLangs).slice(0, 60),
+    audioFormat: AUDIO_FORMATS.includes(audioFormat) ? audioFormat : 'mp3',
+    ip: ip || null,
     status: 'pending',
-    expiresAt: Date.now() + 30 * 60 * 1000
+    expiresAt: Date.now() + Math.max(1, config.fileTtlMinutes) * 60 * 1000
   });
-  const {
-    child,
-    getError
-  } = ytdlp.startDownload({
-    jobId,
-    url,
-    media,
-    formatId,
-    title
-  });
-  child.on('close', async code => {
-    if (code === 0) {
-      const file = ytdlp.findFinishedFile(jobId, media);
-      await finishYtdlpFile(jobId, file, media, hasAudio);
-      return;
-    }
-    const errMsg = getError();
-    const job = getJob(jobId);
-    const canRetry = media !== 'audio' && job && job.progressiveUrl && !job.retryAttempted && /not available/i.test(errMsg);
-    if (canRetry) {
-      updateJob(jobId, {
-        retryAttempted: true
-      });
-      const file = path.join(os.tmpdir(), `ytd-${jobId}.mp4`);
-      try {
-        await ytdlp.fetchDirectMedia(job.progressiveUrl, file);
-        await finishYtdlpFile(jobId, file, media, hasAudio);
-      } catch {
-        updateJob(jobId, {
-          status: 'error',
-          error: errMsg
-        });
-      }
-      return;
-    }
-    updateJob(jobId, {
-      status: 'error',
-      error: errMsg
-    });
-  });
-  child.on('error', () => {
-    updateJob(jobId, {
-      status: 'error',
-      error: 'Failed to start the download.'
-    });
-  });
+  tryStartYtdlpJob(jobId);
   return jobId;
 }
 async function finishYtdlpFile(jobId, file, media, hasAudio) {
@@ -173,6 +273,7 @@ async function finishYtdlpFile(jobId, file, media, hasAudio) {
       status: 'error',
       error: 'Download completed but no file was found.'
     });
+    drainQueue();
     return;
   }
   if (media !== 'audio' && hasAudio === true) {
@@ -190,13 +291,17 @@ async function finishYtdlpFile(jobId, file, media, hasAudio) {
         status: 'error',
         error: 'The downloaded file has no audio — please try again.'
       });
+      drainQueue();
       return;
     }
   }
-  updateJob(jobId, {
-    status: 'done',
-    file
-  });
+  const patch = { status: 'done', file };
+  try {
+    const subsFile = ytdlp.findSubsFile(jobId);
+    if (subsFile) patch.subsFile = subsFile;
+  } catch {}
+  updateJob(jobId, patch);
+  drainQueue();
 }
 async function tryProgressiveRescue(jobId, job) {
   const m = String(job.url || '').match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]{5,30})/);
@@ -263,12 +368,42 @@ async function tryProxyFallback(job) {
     return null;
   }
 }
+async function tryGallerydlFallback(jobId, job) {
+  try {
+    const dir = path.join(os.tmpdir(), `gdl-${jobId}`);
+    const files = await gallerydl.download(job.url, dir, { timeoutMs: 120000 });
+    if (!files.length) return null;
+    if (files.length === 1) {
+      const file = files[0];
+      const ext = path.extname(file).slice(1).toLowerCase();
+      const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext);
+      updateJob(jobId, { status: 'done', file, media: isImage ? 'image' : job.media });
+      return { job: jobId, downloadUrl: `/api/download?job=${jobId}` };
+    }
+    const zipFile = path.join(os.tmpdir(), `ytd-${jobId}.zip`);
+    await new Promise((resolvePromise, reject) => {
+      const out = fs.createWriteStream(zipFile);
+      const archive = archiver('zip', { zlib: { level: 6 } });
+      archive.on('error', reject);
+      out.on('close', resolvePromise);
+      archive.pipe(out);
+      for (const f of files) archive.file(f, { name: path.basename(f) });
+      archive.finalize();
+    });
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
+    updateJob(jobId, { status: 'done', file: zipFile, media: 'zip' });
+    return { job: jobId, downloadUrl: `/api/download?job=${jobId}` };
+  } catch {
+    return null;
+  }
+}
 function tryErrorFallback(jobId, job) {
   const candidates = [];
   if (job.platform === 'instagram' && job.media !== 'audio') {
     candidates.push(tryProgressiveRescue(jobId, job));
   }
   candidates.push(tryProxyFallback(job));
+  candidates.push(tryGallerydlFallback(jobId, job));
   if (candidates.length === 0) return Promise.resolve(null);
   return new Promise(resolvePromise => {
     let pending = candidates.length;
@@ -298,8 +433,11 @@ router.post('/', async (req, res) => {
   const {
     url,
     format,
-    bitrate
+    bitrate,
+    subs,
+    subLangs
   } = req.body || {};
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
   const detected = platforms.detectPlatform(url);
   if (!detected) return res.status(400).json({
     error: INVALID_URL_ERROR
@@ -312,7 +450,7 @@ router.post('/', async (req, res) => {
         error: INVALID_URL_ERROR
       });
       if (info.engine === 'ytdlp') {
-        const isAudio = format === 'mp3';
+        const isAudio = AUDIO_FORMATS.includes(format);
         let formatId = null;
         if (!isAudio) {
           const fmt = findYtdlpFormat(info, format);
@@ -320,6 +458,12 @@ router.post('/', async (req, res) => {
             error: 'That format is not available for this link.'
           });
           formatId = fmt.formatId;
+        }
+        if (activeDownloadCountForIp(clientIp) >= config.maxActiveJobsPerIp) {
+          return res.status(429).json({ error: 'Too many active downloads from your connection. Wait for one to finish.' });
+        }
+        if (activeDownloadCount() >= config.maxConcurrentDownloads && queuedJobCount() >= config.maxQueueSize) {
+          return res.status(429).json({ error: 'The server is busy. Please try again shortly.' });
         }
         const jobId = startYtdlpJob({
           url,
@@ -330,7 +474,11 @@ router.post('/', async (req, res) => {
           videoId,
           hasAudio: info.hasAudio === true,
           progressiveUrl: info._progressiveUrl || null,
-          bitrate: isAudio ? MP3_BITRATES.includes(String(bitrate)) ? String(bitrate) : '320' : null
+          bitrate: isAudio && format === 'mp3' ? MP3_BITRATES.includes(String(bitrate)) ? String(bitrate) : '320' : null,
+          audioFormat: isAudio ? format : 'mp3',
+          subs: SUBS_MODES.includes(subs) ? subs : 'none',
+          subLangs: String(subLangs || config.subLangs).slice(0, 60),
+          ip: clientIp
         });
         return res.json({
           status: 'pending',
@@ -338,8 +486,8 @@ router.post('/', async (req, res) => {
         });
       }
       let fmt = null;
-      if (format === 'mp3') {
-        fmt = info.formats.find(f => f.ext === 'mp3') || null;
+      if (AUDIO_FORMATS.includes(format)) {
+        fmt = info.formats.find(f => f.ext === format) || null;
       } else {
         fmt = info.formats.find(f => f.formatId === format) || null;
       }
@@ -378,8 +526,9 @@ router.post('/', async (req, res) => {
       });
     }
   }
-  const isAudio = format === 'mp3';
-  const chosenBitrate = isAudio ? MP3_BITRATES.includes(String(bitrate)) ? String(bitrate) : '320' : null;
+  const isAudio = AUDIO_FORMATS.includes(format);
+  const audioFormat = isAudio ? format : 'mp3';
+  const chosenBitrate = format === 'mp3' ? MP3_BITRATES.includes(String(bitrate)) ? String(bitrate) : '320' : null;
   try {
     const info = await getResolveInfo(url, isAudio ? 'audio' : 'video', format);
     if (!info) return res.status(400).json({
@@ -394,6 +543,12 @@ router.post('/', async (req, res) => {
         });
         formatId = ytdlpFmt.formatId;
       }
+      if (activeDownloadCountForIp(clientIp) >= config.maxActiveJobsPerIp) {
+        return res.status(429).json({ error: 'Too many active downloads from your connection. Wait for one to finish.' });
+      }
+      if (activeDownloadCount() >= config.maxConcurrentDownloads && queuedJobCount() >= config.maxQueueSize) {
+        return res.status(429).json({ error: 'The server is busy. Please try again shortly.' });
+      }
       const jobId = startYtdlpJob({
         url,
         media: isAudio ? 'audio' : 'video',
@@ -403,12 +558,43 @@ router.post('/', async (req, res) => {
         videoId,
         hasAudio: info.hasAudio === true,
         progressiveUrl: info._progressiveUrl || null,
-        bitrate: chosenBitrate
+        bitrate: chosenBitrate,
+        audioFormat,
+        subs: SUBS_MODES.includes(subs) ? subs : 'none',
+        subLangs: String(subLangs || config.subLangs).slice(0, 60),
+        ip: clientIp
       });
       return res.json({
         status: 'pending',
         job: jobId
       });
+    }
+    if (isAudio && format === 'm4a') {
+      try {
+        const dl = await ytdlp.info(url);
+        if (dl && dl.hasAudio) {
+          if (activeDownloadCountForIp(clientIp) >= config.maxActiveJobsPerIp) {
+            return res.status(429).json({ error: 'Too many active downloads from your connection. Wait for one to finish.' });
+          }
+          const jobId = startYtdlpJob({
+            url,
+            media: 'audio',
+            formatId: null,
+            title: info.title,
+            platform: 'youtube',
+            videoId,
+            hasAudio: true,
+            progressiveUrl: dl._progressiveUrl || null,
+            bitrate: null,
+            audioFormat: 'm4a',
+            subs: 'none',
+            subLangs: config.subLangs,
+            ip: clientIp
+          });
+          return res.json({ status: 'pending', job: jobId });
+        }
+      } catch {}
+      return res.status(400).json({ error: 'M4A is not available for this video.' });
     }
     if (info.source === 'mediadl' && info._direct) {
       let fmt = null;
@@ -515,7 +701,10 @@ router.get('/', async (req, res) => {
       return res.json({
         status: 'ready',
         job: req.query.job,
-        downloadUrl: job.media === 'audio' ? `/api/mp3?job=${req.query.job}&bitrate=${job.bitrate || '320'}` : `/api/download?job=${req.query.job}`
+        downloadUrl: job.media === 'audio' ? `/api/mp3?job=${req.query.job}&bitrate=${job.bitrate || '320'}` : `/api/download?job=${req.query.job}`,
+        engine: 'ytdlp',
+        ...(job.subsFile ? { subsUrl: `/api/subs?job=${req.query.job}` } : {}),
+        ...(job.media === 'zip' || job.media === 'image' ? { media: job.media } : {})
       });
     }
     if (job.status === 'error') {
@@ -562,8 +751,12 @@ router.get('/', async (req, res) => {
       });
     }
     return res.json({
-      status: 'pending',
-      job: req.query.job
+      status: job.status === 'queued' ? 'queued' : 'pending',
+      job: req.query.job,
+      ...(typeof job.progressPercent === 'number' ? { progress: job.progressPercent } : {}),
+      ...(job.progressSpeed ? { speed: job.progressSpeed } : {}),
+      ...(job.progressEta ? { eta: job.progressEta } : {}),
+      ...(job.progressStep ? { step: job.progressStep } : {})
     });
   }
   if (job.status === 'ready') {

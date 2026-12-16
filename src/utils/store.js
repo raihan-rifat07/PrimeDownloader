@@ -33,14 +33,75 @@ function updateJob(id, patch) {
   if (job) Object.assign(job, patch);
   return job;
 }
+function deleteJob(id) {
+  const job = jobs.get(id);
+  if (job && job.file) {
+    try {
+      require('node:fs').unlinkSync(job.file);
+    } catch {}
+  }
+  if (job && job.subsFile) {
+    try {
+      require('node:fs').unlinkSync(job.subsFile);
+    } catch {}
+  }
+  return jobs.delete(id);
+}
+function activeDownloadCount() {
+  let n = 0;
+  for (const v of jobs.values()) {
+    if (v.type === 'ytdlp' && (v.status === 'pending' || v.status === 'downloading' || v.status === 'starting')) n += 1;
+  }
+  return n;
+}
+function activeDownloadCountForIp(ip) {
+  if (!ip) return 0;
+  let n = 0;
+  for (const v of jobs.values()) {
+    if (v.type === 'ytdlp' && v.ip === ip && (v.status === 'pending' || v.status === 'downloading' || v.status === 'starting')) n += 1;
+  }
+  return n;
+}
+function queuedJobCount() {
+  let n = 0;
+  for (const v of jobs.values()) if (v.type === 'ytdlp' && v.status === 'queued') n += 1;
+  return n;
+}
+function oldestQueuedJob() {
+  let best = null;
+  for (const [id, v] of jobs) {
+    if (v.type === 'ytdlp' && v.status === 'queued' && (!best || v.createdAt < best.job.createdAt)) best = { id, job: v };
+  }
+  return best;
+}
+let jobStarter = null;
+function registerJobStarter(fn) {
+  jobStarter = fn;
+}
+function drainQueue() {
+  if (!jobStarter) return;
+  while (activeDownloadCount() < config.maxConcurrentDownloads) {
+    const next = oldestQueuedJob();
+    if (!next) return;
+    updateJob(next.id, { status: 'starting' });
+    try {
+      jobStarter(next.id, next.job);
+    } catch {
+      updateJob(next.id, { status: 'error', error: 'Failed to start the download.' });
+    }
+  }
+}
+setInterval(drainQueue, 1000).unref();
 const fs = require('node:fs');
 setInterval(() => {
   const now = Date.now();
+  const ttlMs = Math.max(1, config.fileTtlMinutes) * 60 * 1000;
   for (const [k, v] of resolveCache) if (now > v.expiresAt) resolveCache.delete(k);
   for (const [k, v] of jobs) {
-    const expiry = v.expiresAt || v.createdAt + 10 * 60 * 1000;
+    const expiry = v.expiresAt || v.createdAt + ttlMs;
     if (now > expiry + 60 * 1000) {
       if (v.file) fs.unlink(v.file, () => {});
+      if (v.subsFile) fs.unlink(v.subsFile, () => {});
       jobs.delete(k);
     }
   }
@@ -50,5 +111,11 @@ module.exports = {
   getCachedResolve,
   createJob,
   getJob,
-  updateJob
+  updateJob,
+  deleteJob,
+  activeDownloadCount,
+  activeDownloadCountForIp,
+  queuedJobCount,
+  registerJobStarter,
+  drainQueue
 };

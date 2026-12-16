@@ -394,6 +394,55 @@
       color: var(--bg);
     }
     .pill:not(.active):hover { color: var(--fg); }
+    .subs-select, .subs-lang {
+      padding: 9px 10px;
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      border: 1.5px solid var(--card-border);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--fg);
+      outline: none;
+    }
+    .subs-lang { width: 64px; }
+    .cookies-box {
+      border: 1.5px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--card);
+    }
+    .cookies-box summary { cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+    .cookies-box textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 8px;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.72rem;
+      border: 1.5px solid var(--card-border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--fg);
+      resize: vertical;
+    }
+    .history-sec {
+      margin-top: 18px;
+      border: 1.5px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--card);
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-top: 1px solid var(--card-border);
+      font-size: 0.8rem;
+    }
+    .history-item:first-child { border-top: none; }
+    .history-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-meta { color: var(--muted); white-space: nowrap; font-size: 0.72rem; }
     .fetch-btn {
       flex: 1;
       position: relative;
@@ -1488,12 +1537,16 @@
         <div class="slider"><div class="circle"></div></div>
         <span class="label-text">Light</span>
       </label>
+      <span class="lang-toggle" style="display:flex;gap:4px;margin-left:8px;">
+        <button class="pill lang-btn active" data-lang="en" onclick="setLang('en')" style="padding:4px 10px;">EN</button>
+        <button class="pill lang-btn" data-lang="bn" onclick="setLang('bn')" style="padding:4px 10px;">বাংলা</button>
+      </span>
     </div>
   </div>
   <div class="page">
    <div class="hero-col">
     <div class="hero-center">
-      <h1>Download Any Video</h1>
+      <h1 data-i18n="heroTitle">Download Any Video</h1>
       <div class="hero-sub">
         <span class="platform-badge"><i class="fab fa-youtube"></i> YouTube</span>
         <span class="dot"></span>
@@ -1508,22 +1561,51 @@
         <span class="platform-badge" style="border-color:transparent;background:transparent;">1000+</span>
       </div>
     </div>
-    <textarea id="urls" placeholder="Paste one or more URLs…" rows="2"></textarea>
-    <p class="hint"><i class="fas fa-arrow-right"></i> Multiple links? Separate with spaces, commas, or newlines.</p>
+    <textarea id="urls" data-i18n-ph="pastePlaceholder" placeholder="Paste one or more URLs…" rows="2"></textarea>
+    <p class="hint"><i class="fas fa-arrow-right"></i> <span data-i18n="multiHint">Multiple links? Separate with spaces, commas, or newlines.</span></p>
     <div id="platformHint" class="hint" style="display:none;margin-top:-14px;"></div>
     <div class="controls">
       <div class="pill-group">
         <button class="pill active" data-format="video" onclick="setFormat(this)">MP4</button>
-        <button class="pill" data-format="audio" onclick="setFormat(this)">MP3</button>
+        <button class="pill" data-format="mp3" onclick="setFormat(this)">MP3</button>
+        <button class="pill" data-format="m4a" onclick="setFormat(this)">M4A</button>
       </div>
+      <select id="subsSel" class="subs-select" title="Subtitles">
+        <option value="none" data-i18n="subsNone">No subtitles</option>
+        <option value="embed" data-i18n="subsEmbed">Subtitles embedded</option>
+        <option value="file" data-i18n="subsFile">Subtitles (.srt)</option>
+      </select>
+      <input id="subsLang" class="subs-lang" type="text" value="en" maxlength="20" title="Subtitle languages (e.g. en,bn)">
       <button class="fetch-btn" id="goBtn" onclick="go()">Fetch</button>
     </div>
+    <div id="tokenBar" class="hint" style="display:none;margin-top:10px;">
+      <span data-i18n="tokenPrompt">This server needs an access token.</span>
+      <input id="tokenInput" type="password" placeholder="Access token" style="margin-left:8px;">
+      <button class="fetch-btn" style="padding:6px 14px;margin-left:6px;" onclick="saveToken()" data-i18n="saveBtn">Save</button>
+    </div>
+    <details class="cookies-box" style="margin-top:10px;">
+      <summary data-i18n="cookiesTitle">Cookies (login-only content)</summary>
+      <p class="hint" data-i18n="cookiesHint">Paste a cookies.txt file to download videos that need a login. Your cookies stay on this server and are never shown to anyone else.</p>
+      <textarea id="cookiesText" rows="3" placeholder="# Netscape HTTP Cookie File"></textarea>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="fetch-btn" style="padding:6px 14px;" onclick="saveCookies()" data-i18n="saveBtn">Save</button>
+        <button class="fetch-btn" style="padding:6px 14px;" onclick="clearCookies()" data-i18n="clearBtn">Clear</button>
+        <span id="cookiesStatus" class="hint"></span>
+      </div>
+    </details>
     <div id="cards" class="cards"></div>
+    <div id="historySec" class="history-sec" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="margin:0;" data-i18n="historyTitle">Recent downloads</h3>
+        <button class="fetch-btn" style="padding:6px 14px;" onclick="clearHistory()" data-i18n="clearBtn">Clear</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
    </div>
    <div class="sections" id="sections">
      <div class="sec" id="search">
-       <h2 class="sec-title">Search by name</h2>
-       <p class="sec-sub">Find a song or video by name, then download it. No account, no key.</p>
+       <h2 class="sec-title" data-i18n="searchTitle">Search by name</h2>
+       <p class="sec-sub" data-i18n="searchSub">Find a song or video by name, then download it. No account, no key.</p>
        <div class="search-box">
          <div class="pill-group search-tabs">
            <button class="pill active" data-search-platform="youtube" onclick="setSearchTab(this)">YouTube</button>
@@ -1541,8 +1623,8 @@
        </div>
      </div>
      <div class="sec" id="ig-profile">
-       <h2 class="sec-title">Instagram profile</h2>
-       <p class="sec-sub">Enter any public Instagram username and download their posts, reels or stories. No login, no key.</p>
+       <h2 class="sec-title" data-i18n="igTitle">Instagram profile</h2>
+       <p class="sec-sub" data-i18n="igSub">Enter any public Instagram username and download their posts, reels or stories. No login, no key.</p>
        <div class="search-box">
          <div class="pill-group search-tabs">
            <button class="pill active" data-profile-kind="posts" onclick="setProfileTab(this)">Posts</button>
@@ -1639,6 +1721,162 @@
         document.documentElement.setAttribute('data-theme', 'dark');
       }
     })();
+    const I18N = {
+      en: {
+        heroTitle: 'Download Any Video',
+        pastePlaceholder: 'Paste one or more URLs…',
+        multiHint: 'Multiple links? Separate with spaces, commas, or newlines.',
+        subsNone: 'No subtitles',
+        subsEmbed: 'Subtitles embedded',
+        subsFile: 'Subtitles (.srt)',
+        tokenPrompt: 'This server needs an access token.',
+        saveBtn: 'Save',
+        clearBtn: 'Clear',
+        cookiesTitle: 'Cookies (login-only content)',
+        cookiesHint: 'Paste a cookies.txt file to download videos that need a login. Your cookies stay on this server and are never shown to anyone else.',
+        historyTitle: 'Recent downloads',
+        searchTitle: 'Search by name',
+        searchSub: 'Find a song or video by name, then download it. No account, no key.',
+        igTitle: 'Instagram profile',
+        igSub: 'Enter any public Instagram username and download their posts, reels or stories. No login, no key.',
+        downloadAll: 'Download All',
+        downloadZip: 'Download as ZIP',
+        preparing: 'Preparing…',
+        downloading: 'Downloading…',
+        downloaded: 'Downloaded ✓',
+        queued: 'Queued…',
+        fetchBtn: 'Fetch',
+        cookiesSaved: 'Cookies saved.',
+        cookiesCleared: 'Cookies cleared.',
+        tokenSaved: 'Token saved.',
+        subsLink: 'Subtitles (.srt)'
+      },
+      bn: {
+        heroTitle: 'যেকোনো ভিডিও ডাউনলোড করুন',
+        pastePlaceholder: 'এক বা একাধিক লিংক পেস্ট করুন…',
+        multiHint: 'একাধিক লিংক? স্পেস, কমা বা নতুন লাইন দিয়ে আলাদা করুন।',
+        subsNone: 'সাবটাইটেল নেই',
+        subsEmbed: 'সাবটাইটেল এমবেড করা',
+        subsFile: 'সাবটাইটেল (.srt)',
+        tokenPrompt: 'এই সার্ভারে একটি অ্যাক্সেস টোকেন লাগবে।',
+        saveBtn: 'সংরক্ষণ করুন',
+        clearBtn: 'মুছুন',
+        cookiesTitle: 'কুকিজ (লগইন লাগে এমন কনটেন্ট)',
+        cookiesHint: 'লগইন লাগে এমন ভিডিও ডাউনলোড করতে cookies.txt ফাইলের বিষয়বস্তু পেস্ট করুন। আপনার কুকিজ এই সার্ভারেই থাকবে, অন্য কাউকে দেখানো হবে না।',
+        historyTitle: 'সাম্প্রতিক ডাউনলোড',
+        searchTitle: 'নাম দিয়ে খুঁজুন',
+        searchSub: 'নাম দিয়ে গান বা ভিডিও খুঁজুন, তারপর ডাউনলোড করুন। অ্যাকাউন্ট লাগবে না, কি লাগবে না।',
+        igTitle: 'ইনস্টাগ্রাম প্রোফাইল',
+        igSub: 'যেকোনো পাবলিক ইনস্টাগ্রাম ইউজারনেম লিখে তার পোস্ট, রিল বা স্টোরি ডাউনলোড করুন। লগইন লাগবে না।',
+        downloadAll: 'সব ডাউনলোড করুন',
+        downloadZip: 'ZIP হিসেবে ডাউনলোড',
+        preparing: 'প্রস্তুত হচ্ছে…',
+        downloading: 'ডাউনলোড হচ্ছে…',
+        downloaded: 'ডাউনলোড হয়েছে ✓',
+        queued: 'সারিতে আছে…',
+        fetchBtn: 'আনুন',
+        cookiesSaved: 'কুকিজ সংরক্ষণ হয়েছে।',
+        cookiesCleared: 'কুকিজ মোছা হয়েছে।',
+        tokenSaved: 'টোকেন সংরক্ষণ হয়েছে।',
+        subsLink: 'সাবটাইটেল (.srt)'
+      }
+    };
+    let lang = localStorage.getItem('prime_lang') || 'en';
+    function t(key) {
+      return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    }
+    function applyLang() {
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+      const goBtn = document.getElementById('goBtn');
+      if (goBtn && !goBtn.classList.contains('loading')) goBtn.textContent = t('fetchBtn');
+    }
+    function setLang(l) {
+      lang = l === 'bn' ? 'bn' : 'en';
+      localStorage.setItem('prime_lang', lang);
+      applyLang();
+    }
+    function isAudioFormat() {
+      return currentFormat === 'mp3' || currentFormat === 'm4a';
+    }
+    (function () {
+      const origFetch = window.fetch.bind(window);
+      window.fetch = function (url, opts) {
+        const token = localStorage.getItem('prime_token') || '';
+        const isApi = typeof url === 'string' && url.startsWith('/api');
+        const options = opts ? { ...opts } : {};
+        if (isApi && token) {
+          options.headers = { ...(options.headers || {}), 'x-access-token': token };
+        }
+        return origFetch(url, options).then(res => {
+          if (res.status === 401 && isApi) {
+            const bar = document.getElementById('tokenBar');
+            if (bar) bar.style.display = 'block';
+          }
+          return res;
+        });
+      };
+    })();
+    function saveToken() {
+      const v = (document.getElementById('tokenInput').value || '').trim();
+      if (v) localStorage.setItem('prime_token', v);
+      document.getElementById('tokenBar').style.display = 'none';
+    }
+    const HISTORY_KEY = 'prime_history';
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
+    }
+    function recordHistory(item) {
+      const list = getHistory();
+      list.unshift({ title: item.title || 'video', platform: item.platform || '', format: item.format || '', time: Date.now() });
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30))); } catch {}
+      renderHistory();
+    }
+    function clearHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+    function renderHistory() {
+      const sec = document.getElementById('historySec');
+      const listEl = document.getElementById('historyList');
+      if (!sec || !listEl) return;
+      const list = getHistory();
+      if (!list.length) {
+        sec.style.display = 'none';
+        listEl.innerHTML = '';
+        return;
+      }
+      sec.style.display = 'block';
+      listEl.innerHTML = list.map(h => `<div class="history-item"><span class="history-title">${esc(h.title)}</span><span class="history-meta">${esc(h.platform || '')}${h.platform && h.format ? ' · ' : ''}${esc(h.format || '')} · ${new Date(h.time).toLocaleDateString()}</span></div>`).join('');
+    }
+    async function saveCookies() {
+      const text = document.getElementById('cookiesText').value || '';
+      const status = document.getElementById('cookiesStatus');
+      try {
+        const res = await fetch('/api/cookies', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text });
+        const data = await res.json();
+        status.textContent = res.ok ? t('cookiesSaved') : (data.error || 'Failed.');
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    }
+    async function clearCookies() {
+      const status = document.getElementById('cookiesStatus');
+      await fetch('/api/cookies', { method: 'DELETE' });
+      document.getElementById('cookiesText').value = '';
+      status.textContent = t('cookiesCleared');
+    }
+    async function loadCookiesState() {
+      try {
+        const res = await fetch('/api/cookies');
+        const data = await res.json();
+        if (data.set) document.getElementById('cookiesStatus').textContent = t('cookiesSaved');
+      } catch {}
+    }
+    applyLang();
+    renderHistory();
+    loadCookiesState();
     // Floating header: highlight the nav link for the section in view.
     (function navActive() {
       const links = Array.from(document.querySelectorAll('.nav-link[data-nav]'));
@@ -1709,6 +1947,7 @@
       if (/xiaohongshu\.com|xhslink\.com|rednote\.com/.test(u)) return 'RedNote';
       if (/likee\.video|likee\.com/.test(u)) return 'Likee';
       if (/dramabox\.com/.test(u)) return 'DramaBox';
+      if (/soundcloud\.com|on\.soundcloud\.com/.test(u)) return 'SoundCloud';
       return '';
     }
     document.getElementById('urls').addEventListener('input', e => {
@@ -1849,7 +2088,7 @@
       // every later thumb click — the retry never even opened the modal
       // (live: Soniya/Rajibul retry after the format error did nothing).
       // startDownload already accepts 'error' and resets it to downloading.
-      if (!c || (c.status !== 'ready' && c.status !== 'error') || currentFormat === 'audio') return;
+      if (!c || (c.status !== 'ready' && c.status !== 'error') || isAudioFormat()) return;
       const thumb = document.getElementById(`card-${idx}`)?.querySelector('.thumb');
       if (!thumb || thumb.querySelector('video.preview-video') || thumb.querySelector('.preview-preparing')) return;
       if (thumb.classList.contains('previewing') && thumb.querySelector('iframe.preview-embed')) {
@@ -2033,7 +2272,7 @@
       setTimeout(() => {
         btn.classList.remove('loading');
         btn.disabled = false;
-        btn.textContent = 'Fetch';
+        btn.textContent = t('fetchBtn');
       }, 250);
     }
     // Search by name: YouTube / SoundCloud / Spotify tabs.
@@ -2203,7 +2442,7 @@
         return;
       }
       el.className = 'result-card';
-      const isAudio = currentFormat === 'audio';
+      const isAudio = isAudioFormat();
       let thumbHtml;
       if (isAudio) {
         thumbHtml = `<div class="no-thumb"><i class="fas fa-music" style="font-size:28px;color:var(--muted);"></i></div>`;
@@ -2404,7 +2643,7 @@
       const bar = document.createElement('div');
       bar.id = 'dl-all-bar';
       bar.className = 'dl-all-bar';
-      bar.innerHTML = `<button class="dl-all-btn" onclick="dlAll()">Download All</button>`;
+      bar.innerHTML = `<button class="dl-all-btn" onclick="dlAll()">${esc(t('downloadAll'))}</button> <button class="dl-all-btn dl-zip-btn" onclick="dlZip()">${esc(t('downloadZip'))}</button>`;
       document.getElementById('cards').appendChild(bar);
     }
     function getQItem(idx, fid) {
@@ -2473,7 +2712,8 @@
         setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
         if (gen !== fetchGen) return;
         c.status = 'done';
-        setDlStatus(idx, 'Downloaded ✓', 'done');
+        setDlStatus(idx, t('downloaded'), 'done');
+        recordHistory({ title: c.title, platform: c.platform, format: fmt.id });
         if (el) {
           el.classList.remove('downloading');
           el.classList.add('done');
@@ -2569,8 +2809,10 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               url: c.url,
-              format: currentFormat === 'audio' ? 'mp3' : formatId,
+              format: isAudioFormat() ? currentFormat : formatId,
               bitrate: '320',
+              subs: (document.getElementById('subsSel') || {}).value || 'none',
+              subLangs: (document.getElementById('subsLang') || {}).value || 'en'
             }),
           });
           const data = await res.json();
@@ -2593,6 +2835,8 @@
             return;
           }
           c.jobId = data.job;
+          if (data.subsUrl) c.subsUrl = data.subsUrl;
+          if (data.engine) c.engine = data.engine;
           if (data.status === 'ready' && data.downloadUrl) {
             // Direct-link job — already ready, no polling needed.
             c.downloadUrl = data.downloadUrl;
@@ -2663,7 +2907,12 @@
       const ring = getRing(el);
       const icon = getIcon(el);
       c.status = 'done';
-      setDlStatus(idx, 'Download started ✓', 'done');
+      setDlStatus(idx, t('downloaded'), 'done');
+      recordHistory({ title: c.title, platform: c.platform, format: formatId });
+      if (c.subsUrl) {
+        const st = document.getElementById(`dl-status-${idx}`);
+        if (st) st.innerHTML += ` · <a href="${esc(c.subsUrl)}" download>${esc(t('subsLink'))}</a>`;
+      }
       c.filename = (c.title || 'video').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 100)
         || 'video';
       if (el) {
@@ -2705,48 +2954,99 @@
       if (!el) return;
       const ring = getRing(el);
       const icon = getIcon(el);
-      let progress = 0;
-      const iv = setInterval(async () => {
-        // A new FETCH started: this interval belongs to the old card —
-        // stop polling and never write its result into the new card.
-        if (gen !== fetchGen) { clearInterval(iv); return; }
-        try {
-          const res = await fetch(`/api/prepare?job=${c.jobId}`);
-          const data = await res.json();
-          if (gen !== fetchGen) { clearInterval(iv); return; }
-          if (!res.ok || data.error) throw new Error(data.error || 'Preparation failed.');
-          if (data.status === 'ready') {
-            clearInterval(iv);
-            c.downloadUrl = data.downloadUrl;
-            finishDownload(idx, formatId);
-          } else {
-            progress += Math.random() * 4 + 1;
-            if (progress > 90) progress = 90;
-            const offset = 62.8 - (62.8 * progress / 100);
-            if (ring) ring.style.strokeDashoffset = offset;
-            setDlStatus(idx, `Preparing… ${Math.round(progress)}%`);
-          }
-        } catch (err) {
-          clearInterval(iv);
-          if (gen !== fetchGen) return;
-          c.status = 'error';
-          c.error = err.message || 'Lost connection to server';
-          const wasPreview = c.previewOnly;
-          c.previewOnly = false;
-          if (el && !wasPreview) {
-            el.classList.remove('downloading');
-            el.classList.add('error');
-            if (ring) { ring.style.strokeDashoffset = '25'; ring.classList.add('error'); }
-            if (icon) icon.className = 'fas fa-times';
-          }
-          clearPreviewPreparing(idx);
-          setDlStatus(idx, friendlyError(c.error), 'error');
+      const setProgress = (p, text) => {
+        if (ring && typeof p === 'number') ring.style.strokeDashoffset = 62.8 - (62.8 * Math.min(100, p) / 100);
+        setDlStatus(idx, text);
+      };
+      const fail = (msg) => {
+        c.status = 'error';
+        c.error = msg || 'Lost connection to server';
+        const wasPreview = c.previewOnly;
+        c.previewOnly = false;
+        if (el && !wasPreview) {
+          el.classList.remove('downloading');
+          el.classList.add('error');
+          if (ring) { ring.style.strokeDashoffset = '25'; ring.classList.add('error'); }
+          if (icon) icon.className = 'fas fa-times';
         }
-      }, 1500);
+        clearPreviewPreparing(idx);
+        setDlStatus(idx, friendlyError(c.error), 'error');
+      };
+      const finish = (data) => {
+        c.downloadUrl = data.downloadUrl;
+        if (data.subsUrl) c.subsUrl = data.subsUrl;
+        if (data.engine) c.engine = data.engine;
+        finishDownload(idx, formatId);
+      };
+      const pollFallback = () => {
+        let progress = 0;
+        const iv = setInterval(async () => {
+          if (gen !== fetchGen) { clearInterval(iv); return; }
+          try {
+            const res = await fetch(`/api/prepare?job=${c.jobId}`);
+            const data = await res.json();
+            if (gen !== fetchGen) { clearInterval(iv); return; }
+            if (!res.ok || data.error) throw new Error(data.error || 'Preparation failed.');
+            if (data.status === 'ready') {
+              clearInterval(iv);
+              finish(data);
+            } else if (data.status === 'queued') {
+              setProgress(null, t('queued'));
+            } else if (typeof data.progress === 'number') {
+              setProgress(data.progress, `${t('downloading')} ${Math.round(data.progress)}%${data.speed ? ` · ${data.speed}` : ''}${data.eta ? ` · ETA ${data.eta}` : ''}`);
+            } else {
+              progress += Math.random() * 4 + 1;
+              if (progress > 90) progress = 90;
+              setProgress(progress, `${t('preparing')} ${Math.round(progress)}%`);
+            }
+          } catch (err) {
+            clearInterval(iv);
+            if (gen !== fetchGen) return;
+            fail(err.message);
+          }
+        }, 1500);
+      };
+      if (typeof EventSource === 'undefined') { pollFallback(); return; }
+      let sse;
+      try {
+        const token = localStorage.getItem('prime_token') || '';
+        const qs = token ? `&token=${encodeURIComponent(token)}` : '';
+        sse = new EventSource(`/api/progress?job=${c.jobId}${qs}`);
+      } catch {
+        pollFallback();
+        return;
+      }
+      let sseFailed = false;
+      sse.onmessage = (ev) => {
+        if (gen !== fetchGen) { sse.close(); return; }
+        let data;
+        try { data = JSON.parse(ev.data); } catch { return; }
+        if (data.status === 'ready' || data.status === 'done') {
+          sse.close();
+          finish(data);
+        } else if (data.status === 'error') {
+          sse.close();
+          fail(data.error);
+        } else if (data.status === 'queued') {
+          setProgress(null, t('queued'));
+        } else if (typeof data.progress === 'number') {
+          const step = data.step ? ` · ${data.step}` : '';
+          setProgress(data.progress, `${t('downloading')} ${Math.round(data.progress)}%${data.speed ? ` · ${data.speed}` : ''}${data.eta ? ` · ETA ${data.eta}` : ''}${step}`);
+        } else {
+          setProgress(null, t('preparing'));
+        }
+      };
+      sse.onerror = () => {
+        if (sseFailed) return;
+        sseFailed = true;
+        try { sse.close(); } catch {}
+        pollFallback();
+      };
     }
     function saveCard(idx) {
       const c = cardData[idx];
       if (!c.downloadUrl) return;
+      if (c.zipMode) return;
       const a = document.createElement('a');
       a.href = c.downloadUrl;
       a.download = c.filename || '';
@@ -2754,7 +3054,7 @@
     }
     async function dlAll() {
       const btn = document.querySelector('.dl-all-btn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Downloading...'; }
+      if (btn) { btn.disabled = true; btn.textContent = t('downloading'); }
       for (let i = 0; i < cardData.length; i++) {
         if (cardData[i].status === 'ready' && cardData[i].formats && cardData[i].formats.length) {
           const fid = cardData[i].selectedFormatId || cardData[i].formats[0]?.id;
@@ -2772,7 +3072,63 @@
           }
         }
       }
-      if (btn) { btn.disabled = false; btn.textContent = 'Download All'; }
+      if (btn) { btn.disabled = false; btn.textContent = t('downloadAll'); }
+    }
+    async function dlZip() {
+      const btn = document.querySelector('.dl-zip-btn');
+      if (btn) { btn.disabled = true; btn.textContent = t('downloading'); }
+      const jobIds = [];
+      for (let i = 0; i < cardData.length; i++) {
+        if (cardData[i].status === 'ready' && cardData[i].formats && cardData[i].formats.length) {
+          const fid = cardData[i].selectedFormatId || cardData[i].formats[0]?.id;
+          if (!fid) continue;
+          cardData[i].zipMode = true;
+          await new Promise((resolve) => {
+            startDownload(i, fid);
+            const checkDone = setInterval(() => {
+              const c = cardData[i];
+              if (c.status === 'done' || c.status === 'error') {
+                clearInterval(checkDone);
+                resolve();
+              }
+            }, 300);
+          });
+          if (cardData[i].status === 'done' && cardData[i].jobId) {
+            if (cardData[i].engine === 'ytdlp') jobIds.push(cardData[i].jobId);
+            else {
+              cardData[i].zipMode = false;
+              saveCard(i);
+            }
+          }
+        }
+      }
+      if (!jobIds.length) {
+        if (btn) { btn.disabled = false; btn.textContent = t('downloadZip'); }
+        return;
+      }
+      try {
+        const res = await fetch('/api/zip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jobs: jobIds }) });
+        if (!res.ok) throw new Error('Could not build the archive.');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'prime-downloads.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        const count = res.headers.get('x-zipped-count');
+        if (count) recordHistory({ title: `${count} files (ZIP)`, platform: '', format: 'zip' });
+      } catch (err) {
+        for (let i = 0; i < cardData.length; i++) {
+          if (cardData[i].zipMode && cardData[i].status === 'done' && cardData[i].downloadUrl) {
+            cardData[i].zipMode = false;
+            saveCard(i);
+          }
+        }
+      }
+      if (btn) { btn.disabled = false; btn.textContent = t('downloadZip'); }
     }
   </script>
 </body>

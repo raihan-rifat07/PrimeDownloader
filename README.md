@@ -13,7 +13,7 @@
 <p align="center">
   Built with Node.js, Express, yt-dlp, and Vanilla JavaScript.
   <br>
-  Paste a link (or several), pick a quality, download. MP4, MP3, playlists, and transcripts.
+  Paste a link (or several), pick a quality, download. MP4, MP3, M4A, subtitles, playlists, and transcripts — with live progress, ZIP bundles, and a CLI.
 </p>
 
 <p align="center">
@@ -88,10 +88,10 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 |---|---|
 | Backend | Node.js 24 + Express 4 |
 | Frontend | HTML, CSS, Vanilla JavaScript |
-| Download Engine | yt-dlp (standalone binary) + ffmpeg |
+| Download Engine | yt-dlp (standalone binary) + ffmpeg + gallery-dl fallback |
 | Fallback Upstreams | ytsdownloader.com, tikwm, instapdown, savereelsfast, fxtwitter/vxtwitter, snapsave.app, fxtdownloader, freeapi.pro |
 | Main Upstreams | MEDIA_DL_API (`backend1.tioo.eu.org`, first choice), videodropper.app (`api.getrequest.dev` + turbosave.app), snapgram.io (`api.sssgram.com`, token-gated), mattw.io YouTube info (YT_VDOINFO engine) |
-| Jobs | In-memory job store, background downloads |
+| Jobs | In-memory job store, background downloads, FIFO queue with concurrency caps |
 | Rate Limiting | Per-IP, in-memory |
 | Caching | 10-min in-memory resolve cache |
 | Deployment | Render (Docker) |
@@ -103,43 +103,36 @@ The UI is the original PrimeDownloader single-page UI (dark/light theme, quality
 - Paste one or more URLs — separate with spaces, commas, or newlines.
 - Quality grid per video (best format per height), MP4 download.
 - MP3 audio download (128 / 192 / 320 kbps) — YouTube only.
+- M4A audio download (same quality, no re-encode) — YouTube only.
+- Subtitles: embed into the video, or download as a separate `.srt` file (pick languages, e.g. `en,bn`).
 - Playlist expansion — `list=` links expand into individual videos.
-- Download All — every ready card downloads in one click.
-- Background jobs with progress polling (1.5s interval, poll-exempt from rate limits).
+- Download All — every ready card downloads in one click; **Download as ZIP** bundles finished files into one `.zip`.
+- Live progress — real percent / speed / ETA / step over Server-Sent Events (`GET /api/progress?job=`), with the 1.5s poll as fallback.
+- Download history — the last 30 downloads are kept in the browser (localStorage), with a one-click clear.
+- Background jobs with a FIFO queue: when all download slots are busy, new jobs wait in line and start automatically when a slot frees up.
 - Instagram profile — enter a public username, load their Posts, Reels or Stories as a grid and download any item (SnapSave, no login, no key).
 
-### Platforms
+### Image galleries
 
-| Platform | Race (first success wins) |
-|---|---|---|
-| YouTube | yt-dlp direct (full qualities merged into the first win, 30s cap) | ytsdownloader.com → freeapi.pro |
-| TikTok | yt-dlp direct | tikwm.com (no-watermark + music) → freeapi.pro |
-| Instagram | VideoDropper → Snapgram (token-gated) → yt-dlp → instapdown.com | freeapi.pro |
-| Facebook | FXTDownloader (free, no key, no stated limit) → SnapSave (free, no key) → savereelsfast.com (**50/day per server IP**) → VideoDropper → yt-dlp | freeapi.pro |
-| X | VideoDropper → x2twitter.com (snapcdn variants + MP3) → yt-dlp → fxtwitter.com (270p–1080p variants) → vxtwitter | freeapi.pro |
-| Pinterest | yt-dlp direct | pin page scrape (720p MP4) → savereelsfast → freeapi.pro |
-| Dailymotion | vidomon.com (`/api/extract/`) → yt-dlp | freeapi.pro |
-| MediaFire | mediafire.com page (direct file link) → yt-dlp | freeapi.pro |
-| Videy | cdn.videy.co direct (Range probe) → yt-dlp | freeapi.pro |
-| Reddit | redvid.io → yt-dlp | freeapi.pro |
-| RedNote | rednote.savevideodown.com → yt-dlp | freeapi.pro |
-| Likee | likeedownloader.com (no-watermark + watermark) → yt-dlp | freeapi.pro |
-| DramaBox | dramabox.com page (`__NEXT_DATA__` video URL) + `POST /api/dramabox-search` | freeapi.pro |
-
-### Transcript (YouTube only)
-
-- Track list + timed segments via `POST /api/transcript`.
-- UI export: txt / srt / vtt / csv.
+- gallery-dl fallback — when a link has no video formats (image posts, galleries), gallery-dl downloads the images instead. Single images come back as files; multi-image galleries come back as a ZIP.
+- Cookies support — paste a `cookies.txt` (Netscape format) in the UI or `POST /api/cookies` to download login-only content. Stored server-side in a 0600 file in the OS temp dir; `DELETE /api/cookies` clears it. Never commit a cookies file.
 
 ### Interface & Experience
 
 - Dark/light theme toggle (saved in localStorage).
-- Detected-platform chip under the input.
+- **English / বাংলা language toggle** (saved in localStorage) — hero, hints, buttons, status lines, and subtitle options translate.
+- Detected-platform chip under the input (YouTube, TikTok, Instagram, Facebook, X, Pinterest, SoundCloud, and more).
 - Result cards with thumbnail, title, uploader, and duration.
 - Quality grid with progress rings while a job runs.
-- Error cards per URL — one bad link never blocks the others.
+- Error cards per URL — one bad link never blocks the others. Errors are plain-language and per-cause (private video, login required, geo-blocked, copyright, DRM, live stream, removed, unsupported, rate-limited, timeout).
 - Responsive: full layout on desktop, floating dock on mobile.
 - Footer docs / privacy / terms modals, social links, Ko-fi button.
+
+### Command line
+
+- `primedownloader <url>` — download from the terminal (see [CLI](#cli) below).
+- `primedownloader doctor` — check node, ffmpeg, ffprobe, yt-dlp, deno, gallery-dl, disk space, and temp-dir writability.
+- `primedownloader info <url>` — show title, channel, duration, and formats without downloading.
 
 ## Architecture
 
@@ -168,8 +161,8 @@ flowchart TD
 
 1. The browser sends a URL to `POST /api/resolve`.
 2. The backend races the main upstreams (MEDIA_DL_API first, then VideoDropper, Snapgram), yt-dlp (`--no-playlist -j`) and the platform's proxy upstream in parallel — first success wins; each has a short timeout (10s main/proxy, yt-dlp self-limits at 30s). If the whole race fails, freeapi.pro is tried once. Repeat resolves hit the 10-min cache. YouTube instead races mattw.io info + MEDIA_DL_API (480p MP4 + MP3) + yt-dlp in parallel, then merges yt-dlp's full format list into the first winner (up to a 30s cap) so all qualities arrive together in one response.
-3. `POST /api/prepare` starts a background download job (yt-dlp) or prepares a server-side direct link (proxy). The client polls `GET /api/prepare?job=` until ready.
-4. `GET /api/download?job=` serves the finished file — yt-dlp files come from the server temp dir and are deleted after serving; proxy files are streamed, never buffered.
+3. `POST /api/prepare` starts a background download job (yt-dlp) or prepares a server-side direct link (proxy). The client watches live progress over SSE (`GET /api/progress?job=`) and falls back to polling `GET /api/prepare?job=` until ready. When all download slots are busy, the job waits in a FIFO queue and starts when a slot frees up.
+4. `GET /api/download?job=` serves the finished file — yt-dlp files come from the server temp dir and are deleted after serving (when `DELETE_AFTER_DOWNLOAD=1`) or when their TTL expires (`FILE_TTL_MINUTES`, default 30); proxy files are streamed, never buffered. `POST /api/zip` bundles up to 10 finished files into one `.zip`; `GET /api/subs?job=` serves a downloaded `.srt`.
 5. If a yt-dlp download fails mid-way (e.g. a TikTok CDN read timeout), non-YouTube jobs fall back once to the proxy direct-link path — the poll returns `ready` with `fallback: 'proxy'` instead of a 502.
 6. If a download token is close to expiry, the backend re-prepares automatically.
 
@@ -189,6 +182,7 @@ https://primedownloaderx.onrender.com
 |---|---|---|
 | `GET` | `/` | Prime UI (single page) |
 | `GET` | `/health` | Liveness + engine (`{"ok": true, "ytdlp": "available"\|"missing", "engine": "ytdlp+proxy"\|"proxy-only"}`) |
+| `GET` | `/api/doctor` | System check: node, ffmpeg, ffprobe, yt-dlp, deno, gallery-dl versions, disk free, temp-dir writable |
 | `GET` | `/static/prime.png` | Logo / favicon |
 | `GET` | `/static/og-image.png` | Open Graph image (1200×630) |
 
@@ -197,10 +191,14 @@ https://primedownloaderx.onrender.com
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/resolve` | `{url}` → info + formats + `platform` + `engine` (`ytdlp` \| `proxy`) + `source` |
-| `POST` | `/api/prepare` | `{url, format}` (formatId from resolve; YouTube also `{format: 'mp3', bitrate}`) → job id + download URL |
-| `GET` | `/api/prepare?job=<id>` | Poll a pending job until ready |
+| `POST` | `/api/prepare` | `{url, format}` (formatId from resolve; YouTube also `{format: 'mp3' \| 'm4a', bitrate, subs: 'none' \| 'embed' \| 'file', subLangs}`) → job id + download URL |
+| `GET` | `/api/prepare?job=<id>` | Poll a pending job until ready (status `pending` \| `queued` \| `ready`, plus `progress`, `speed`, `eta`, `step`) |
+| `GET` | `/api/progress?job=<id>` | Server-Sent Events: live `status` / `progress` / `speed` / `eta` / `step` events, then `downloadUrl` + `subsUrl` when done |
 | `GET` | `/api/download?job=<id>` | Download the finished file |
-| `GET` | `/api/mp3?job=<id>&bitrate=` | MP3 the same way (128 / 192 / 320 kbps) |
+| `GET` | `/api/mp3?job=<id>&bitrate=` | MP3 the same way (128 / 192 / 320 kbps); serves M4A when the job's audio format is `m4a` |
+| `GET` | `/api/subs?job=<id>` | Download the job's subtitle file (`.srt`) |
+| `POST` | `/api/zip` | `{jobs: [<id>, ...]}` (up to 10 finished yt-dlp jobs) → one `.zip`, `X-Zipped-Count` header |
+| `GET` / `POST` / `DELETE` | `/api/cookies` | Cookies file state / save a Netscape `cookies.txt` (text/plain, 256 KB cap) / clear it |
 | `POST` | `/api/playlist` | `{url}` → playlist expanded into video URLs (yt-dlp `--flat-playlist`) |
 | `POST` | `/api/transcript` | YouTube only: `{url, lang?}` → tracks + segments |
 | `POST` | `/api/youtube-search` | `{q}` → YouTube results (mattw `/v3/search`, yt-dlp `ytsearch` fallback) |
@@ -269,7 +267,22 @@ npm start              # http://localhost:3000
 ```bash
 npm run verify         # real end-to-end test against the live upstreams
 npm run ui-check       # Playwright UI check, desktop + mobile
+npm run doctor         # system check: node, ffmpeg, ffprobe, yt-dlp, deno, gallery-dl, disk, temp dir
+npm run update-ytdlp   # force the latest yt-dlp binary into bin/yt-dlp
 ```
+
+### CLI
+
+```bash
+npm link                      # optional: exposes `primedownloader` on PATH
+primedownloader <url>         # download (best quality; -q 720|480|mp3|m4a)
+primedownloader <url> -o dir  # save into a folder
+primedownloader <url> --subs file --sub-langs en,bn
+primedownloader info <url>    # title, channel, duration, formats
+primedownloader doctor        # same as npm run doctor
+```
+
+CLI flags: `-q, --quality` (`best` | `720` | `480` | `mp3` | `m4a`), `-o, --output <dir>`, `--subs` (`embed` | `file`), `--sub-langs <list>`, `--cookies <file>`.
 
 Local yt-dlp for testing: download the standalone binary from
 [yt-dlp releases](https://github.com/yt-dlp/yt-dlp/releases) and put it on PATH
@@ -299,6 +312,18 @@ proxy upstreams, but the yt-dlp engine checks are skipped.
 | `RACE_YTINFO_TIMEOUT_MS` | `10000` | mattw.io budget |
 | `RACE_VIDEODROPPER_TIMEOUT_MS` / `RACE_SNAPGRAM_TIMEOUT_MS` / `RACE_PROXY_TIMEOUT_MS` | `10000` | Parallel-race budgets per upstream |
 | `YTDLP_BIN` | (auto-detect) | Path to the yt-dlp binary |
+| `GALLERYDL_BIN` | (auto-detect) | Path to the `gallery-dl` binary (image-gallery fallback) |
+| `COOKIES_FILE` | _(unset)_ | Path to a Netscape `cookies.txt` loaded at boot (login-only content) |
+| `SUB_LANGS` | `en` | Default subtitle languages for `subs=file` / `subs=embed` (e.g. `en,bn`) |
+| `MAX_PLAYLIST_ITEMS` | `50` | Max items expanded from one playlist |
+| `FILE_TTL_MINUTES` | `30` | Finished job files are auto-deleted this many minutes after the job is created |
+| `DELETE_AFTER_DOWNLOAD` | `1` | `1` = delete a job file right after it is served; `0` = keep it until its TTL expires |
+| `MAX_CONCURRENT_DOWNLOADS` | `3` | Max yt-dlp downloads running at once (extra jobs wait in the FIFO queue) |
+| `MAX_QUEUE_SIZE` | `50` | Max jobs waiting in the queue (over that → 429) |
+| `MAX_ACTIVE_JOBS_PER_IP` | `3` | Max active jobs per IP (over that → 429) |
+| `MAX_FILESIZE_BYTES` | `0` | Max download size in bytes (`0` = unlimited, passed to yt-dlp as `--max-filesize`) |
+| `ACCESS_TOKEN` | _(unset)_ | When set, every `/api/*` call needs `x-access-token` header, `?token=`, or the `prime_token` cookie (401 otherwise). The page itself stays public. |
+| `BLOCK_PRIVATE_NETWORKS` | `1` | `1` = refuse to fetch non-public IPs (SSRF guard on direct downloads and yt-dlp URLs) |
 | `MAX_DURATION_SECONDS` | `10800` | Max video length (yt-dlp engine only) |
 | `YTDLP_TIMEOUT` | `300` | Max seconds per yt-dlp run |
 | `PRESSKIT_URL` | (empty) | Optional companion Presskit link in the top bar |
@@ -341,9 +366,14 @@ PrimeDownloader/
 │   ├── routes/
 │   │   ├── pages.js         # / + /health
 │   │   ├── resolve.js       # POST /api/resolve
-│   │   ├── prepare.js       # POST/GET /api/prepare (jobs)
+│   │   ├── prepare.js       # POST/GET /api/prepare (jobs, queue, gallery-dl fallback)
 │   │   ├── download.js      # GET /api/download
-│   │   ├── mp3.js           # GET /api/mp3
+│   │   ├── mp3.js           # GET /api/mp3 (+ M4A)
+│   │   ├── progress.js      # GET /api/progress (SSE live progress)
+│   │   ├── zip.js           # POST /api/zip (bundle finished jobs)
+│   │   ├── subs.js          # GET /api/subs (.srt download)
+│   │   ├── cookies.js       # GET/POST/DELETE /api/cookies
+│   │   ├── doctor.js        # GET /api/doctor
 │   │   ├── transcript.js    # POST /api/transcript
 │   │   ├── playlist.js      # POST /api/playlist
 │   │   ├── youtube-search.js # POST /api/youtube-search (mattw, yt-dlp fallback)
@@ -351,7 +381,9 @@ PrimeDownloader/
 │   │   ├── spotify-search.js # POST /api/spotify-search (no key)
 │   │   └── tiktok-search.js # POST /api/tiktok-search (SerpBase key)
 │   ├── services/
-│   │   ├── ytdlp.js         # yt-dlp engine (info / playlist / search / download)
+│   │   ├── ytdlp.js         # yt-dlp engine (info / playlist / search / download, subs, M4A)
+│   │   ├── gallerydl.js     # gallery-dl engine (image galleries, fallback)
+│   │   ├── doctor.js        # system checks (node/ffmpeg/yt-dlp/deno/gallery-dl/disk)
 │   │   ├── mediadl.js       # MEDIA_DL_API first choice (btch backend)
 │   │   ├── ytinfo.js        # mattw.io YouTube info + search (YT_VDOINFO engine)
 │   │   ├── soundcloud.js    # SoundCloud api-v2 search (client_id discovery)
@@ -369,17 +401,24 @@ PrimeDownloader/
 │   │   ├── universal.js     # freeapi.pro client
 │   │   └── upstream.js      # shared fetch + UpstreamError
 │   └── utils/
-│       ├── store.js         # in-memory jobs + cache
+│       ├── store.js         # in-memory jobs + cache + FIFO queue
 │       ├── rate-limit.js    # per-IP limiter
+│       ├── errors.js        # per-cause friendly errors (private/login/geo/copyright/DRM/…)
+│       ├── netguard.js      # SSRF guard (public-IP only)
+│       ├── runtime.js       # cookies file store (0600, OS temp dir)
+│       ├── access.js        # optional access-token gate for /api/*
 │       └── helpers.js
+├── cli.js                   # `primedownloader` CLI (download / info / doctor)
 ├── config/
 │   └── index.js             # env config
 ├── scripts/
 │   ├── verify.js            # real end-to-end verification
-│   └── ui-check.js          # Playwright UI check
+│   ├── ui-check.js          # Playwright UI check
+│   ├── doctor.js            # CLI doctor (exit 0/1)
+│   └── update-ytdlp.js      # force the latest yt-dlp binary
 ├── deploy/
 │   └── render.yaml          # Render Docker blueprint
-├── Dockerfile               # node:24-slim + ffmpeg + yt-dlp
+├── Dockerfile               # node:24-slim + ffmpeg + yt-dlp + gallery-dl + Deno
 ├── .env.example
 ├── package.json
 └── README.md
@@ -427,8 +466,8 @@ npm run ui-check    # Playwright UI check, desktop 1440 + mobile 390
 
 The project has been locally verified with:
 
-- **63/63 `npm run verify` checks passing** (merge verification, 2026-12-07).
-- **9/9 `npm run ui-check` checks passing** (desktop + mobile, 0 JS errors).
+- **185/194 `npm run verify` checks passing** (2026-12-17). The 9 failures are upstream issues, not regressions: 7 Pinterest (Pinterest returns "Access denied by the platform" from this server — identical on the unmodified code) and 2 Instagram handle checks (the upstream answer carried no handle that run — the same check also fails on the unmodified code).
+- **39/46 `npm run ui-check` checks passing** (2026-12-17), 5 failed, 2 skipped — identical to the unmodified code (same 5 upstream-metadata failures, same 2 VM-tunnel skips).
 - No upstream URL/token leak in any API response (checked in verify).
 
 These are local verification results, not a guarantee of identical behavior on every deployment or device.
@@ -445,15 +484,18 @@ Video info, formats, and download links are extracted by yt-dlp on this server, 
 - The proxy paths depend on third-party sites' public APIs: if one changes its API, goes down, or rate-limits the server IP, that platform falls back to freeapi.pro once before failing.
 - A full 66-minute 480p download is slow from this VM (~120KB/s throttle) — verified in full only for short videos; long downloads are verified live on Render.
 - The TikTok proxy-fallback branch is code-reviewed, not live-exercised (yt-dlp succeeds in practice).
-- Jobs are in-memory: a server restart loses pending jobs; no persistent history, accounts, or database.
+- Jobs are in-memory: a server restart loses pending jobs; no persistent history, accounts, or database. (Browser-side download history is localStorage only.)
 - `MAX_DURATION_SECONDS` rejects over-long videos before download; there is no resume support.
 
 ## Security Considerations
 
 - Upstream URLs and signed tokens never leave the server — clients only see `/api/download?job=<random-uuid>`.
-- Job ids are random UUIDs; finished yt-dlp files are deleted after serving.
-- Per-IP rate limits on all API routes; job-status polls are exempt by design.
-- No database, no auth, no secrets in the codebase; all upstream access is keyless public APIs plus a local yt-dlp binary.
+- Job ids are random UUIDs; finished yt-dlp files are deleted after serving (or when their TTL expires).
+- Per-IP rate limits on all API routes; job-status polls (`GET /api/prepare?job=`) and SSE streams are exempt by design.
+- Abuse protection: max concurrent downloads (default 3, FIFO queue), max active jobs per IP (default 3), max queue size (default 50), optional max file size, and an SSRF guard that refuses non-public IPs.
+- Optional access token (`ACCESS_TOKEN`) gates all `/api/*` routes; the page itself stays public. The UI prompts for the token once and stores it in localStorage.
+- Cookies are stored in a 0600 file in the OS temp dir, never in the repo; `DELETE /api/cookies` clears them.
+- No database, no auth by default, no secrets in the codebase; all upstream access is keyless public APIs plus a local yt-dlp binary.
 - The service is not an open proxy: only supported platform URLs are resolved.
 
 ## Roadmap

@@ -12,6 +12,14 @@ const mp3Route = require('./routes/mp3');
 const transcriptRoute = require('./routes/transcript');
 const playlistRoute = require('./routes/playlist');
 const thumbRoute = require('./routes/thumb');
+const progressRoute = require('./routes/progress');
+const zipRoute = require('./routes/zip');
+const subsRoute = require('./routes/subs');
+const cookiesRoute = require('./routes/cookies');
+const doctorRoute = require('./routes/doctor');
+const {
+  requireAccessToken
+} = require('./utils/access');
 const dramaboxSearchRoute = require('./routes/dramabox-search');
 const spotifySearchRoute = require('./routes/spotify-search');
 const soundcloudSearchRoute = require('./routes/soundcloud-search');
@@ -36,6 +44,7 @@ const downloadLimit = createRateLimiter(config.rateLimitDownload);
 const thumbLimit = createRateLimiter(config.rateLimitThumb);
 const prepareLimit = (req, res, next) => req.method === 'POST' ? apiLimit(req, res, next) : next();
 app.use('/', pages);
+app.use('/api', requireAccessToken);
 app.use('/api/resolve', apiLimit, resolveRoute);
 app.use('/api/dramabox-search', apiLimit, dramaboxSearchRoute);
 app.use('/api/spotify-search', apiLimit, spotifySearchRoute);
@@ -49,6 +58,11 @@ app.use('/api/transcript', apiLimit, transcriptRoute);
 app.use('/api/thumb', thumbLimit, thumbRoute);
 app.use('/api/download', downloadLimit, downloadRoute);
 app.use('/api/mp3', downloadLimit, mp3Route);
+app.use('/api/progress', apiLimit, progressRoute);
+app.use('/api/zip', downloadLimit, zipRoute);
+app.use('/api/subs', downloadLimit, subsRoute);
+app.use('/api/cookies', apiLimit, cookiesRoute);
+app.use('/api/doctor', apiLimit, doctorRoute);
 app.use((req, res) => res.status(404).json({
   error: 'Not found.'
 }));

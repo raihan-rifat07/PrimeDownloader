@@ -8,11 +8,15 @@ FROM node:24-slim
 ENV NODE_ENV=production
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ffmpeg curl ca-certificates python3 && \
+    apt-get install -y --no-install-recommends ffmpeg curl ca-certificates python3 python3-pip unzip && \
     rm -rf /var/lib/apt/lists/* && \
     curl -fL --retry 3 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp && \
     chmod +x /usr/local/bin/yt-dlp && \
-    ls -lh /usr/local/bin/yt-dlp && /usr/local/bin/yt-dlp --version
+    ls -lh /usr/local/bin/yt-dlp && /usr/local/bin/yt-dlp --version && \
+    pip install --break-system-packages --no-cache-dir gallery-dl && \
+    gallery-dl --version && \
+    curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh && \
+    deno --version
 
 WORKDIR /app
 
