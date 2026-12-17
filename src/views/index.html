@@ -226,7 +226,7 @@
     }
     .nav-links::-webkit-scrollbar { display: none; }
     .nav-link {
-      padding: 7px 12px;
+      padding: 7px 10px;
       border-radius: 999px;
       color: var(--muted);
       text-decoration: none;
@@ -243,6 +243,66 @@
       align-items: center;
       gap: 10px;
       flex-shrink: 0;
+    }
+    /* Sidebar drawer (mobile menu): hamburger opens a left drawer with the
+       page links, theme picker and language toggle. */
+    .menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .menu-btn svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+    .side-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 290;
+      background: rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .side-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 300;
+      width: 280px;
+      max-width: 84vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 4px;
+      background: var(--bg);
+      border-right: 1px solid var(--card-border);
+      transform: translateX(-105%);
+      transition: transform 0.25s ease;
+      overflow-y: auto;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .side-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 12px; }
+    .side-nav { display: flex; flex-direction: column; gap: 2px; }
+    .side-nav .nav-link { display: block; padding: 10px 12px; font-size: 0.9rem; border-radius: 10px; }
+    .side-divider { height: 1px; background: var(--card-border); margin: 12px 4px; }
+    .side-label { font-size: 0.72rem; color: var(--muted); padding: 0 12px 8px; }
+    .side-theme { width: 100%; padding: 10px; font-size: 0.9rem; }
+    .side-lang { display: flex; gap: 8px; }
+    .side-lang .pill { flex: 1; padding: 10px; text-align: center; }
+    @media (max-width: 900px) {
+      .menu-btn { display: flex; }
+      .top-bar .nav-links, .top-bar .nav-right { display: none; }
+    }
+    @media (min-width: 901px) {
+      .sidebar, .side-backdrop { display: none; }
     }
     .app-nav-link {
       display: flex;
@@ -469,7 +529,6 @@
       color: var(--muted);
       cursor: pointer;
       transition: all 0.2s;
-      text-transform: uppercase;
     }
     .pill.active {
       background: var(--fg);
@@ -540,28 +599,15 @@
       letter-spacing: 0.04em;
       cursor: pointer;
       transition: background 0.2s, transform 0.1s, color 0.3s, background 0.3s;
-      text-transform: uppercase;
     }
     .fetch-btn:hover { background: var(--accent-hover); }
     .fetch-btn:active { transform: scale(0.98); }
     .fetch-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-    /* Shine sweep across the LOADING... button while a fetch is running. */
-    .fetch-btn:disabled::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      background: linear-gradient(100deg, transparent 30%, var(--btn-shine) 50%, transparent 70%);
-      background-size: 200% 100%;
-      animation: shimmer 1.4s linear infinite;
-      pointer-events: none;
-    }
     /* FETCH fill (dqnamo hold-to-confirm principle, rebuilt fresh: an
        overlay layer carrying the same label in inverse colours, revealed
        left-to-right by clip-path as the resolve runs — NOT a spinner).
        The fill is driven by JS from real elapsed fetch time, easing toward
-       90% and never 100% until the resolve actually returns. The shine
-       ::after (z-index 2) stays on top of the fill. */
+       90% and never 100% until the resolve actually returns. */
     .fetch-btn.loading { opacity: 1; }
     .fetch-btn .fill {
       position: absolute;
@@ -580,7 +626,6 @@
       font-size: 0.82rem;
       font-weight: 600;
       letter-spacing: 0.04em;
-      text-transform: uppercase;
     }
     .fetch-btn .btn-label { position: relative; z-index: 1; }
     .cards { margin-top: 24px; }
@@ -703,7 +748,6 @@
     .result-card .bottom .q-label {
       font-size: 10px;
       color: var(--muted);
-      text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-bottom: 10px;
       display: flex;
@@ -918,7 +962,6 @@
       cursor: pointer;
       transition: all 0.2s;
       letter-spacing: 0.04em;
-      text-transform: uppercase;
     }
     .dl-all-btn:hover { background: var(--accent-hover); }
     .dl-all-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -971,7 +1014,6 @@
       font-size: 0.7rem;
       color: var(--muted);
       letter-spacing: 0.04em;
-      text-transform: uppercase;
       transition: color 0.3s;
       font-family: var(--font-display);
     }
@@ -1026,7 +1068,6 @@
       font-weight: 600;
       text-decoration: none;
       letter-spacing: 0.04em;
-      text-transform: uppercase;
       transition: all 0.3s ease;
       border: none;
       cursor: pointer;
@@ -1052,13 +1093,9 @@
     .footer-heart .heart {
       color: #EF4444;
       display: inline-block;
-      font-style: normal;
-      animation: pulseHeart 1.6s ease-in-out infinite;
+      vertical-align: -1px;
     }
-    @keyframes pulseHeart {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.15); }
-    }
+    .footer-heart .heart svg { display: block; }
     .footer-heart .name {
       color: var(--fg);
       font-weight: 600;
@@ -1069,7 +1106,6 @@
       font-size: 0.6rem;
       color: var(--muted);
       letter-spacing: 0.06em;
-      text-transform: uppercase;
       opacity: 0.6;
       font-weight: 400;
       transition: color 0.3s;
@@ -1261,7 +1297,7 @@
 
     /* ── Search by name ── */
     .search-box { max-width: 720px; margin: 0 auto; }
-    .search-tabs { justify-content: center; margin-bottom: 12px; }
+    .search-tabs { width: fit-content; margin: 0 auto 12px; }
     .search-row { display: flex; gap: 10px; align-items: stretch; }
     .search-row input {
       flex: 1; min-width: 0;
@@ -1570,13 +1606,12 @@
     @media (max-width: 500px) {
       .hero-center h1 { font-size: 26px; }
       .hero-center .hero-sub { font-size: 13px; }
-      .page { padding: 112px 16px 10px; }
-      .top-bar { flex-wrap: wrap; border-radius: 20px; padding: 8px 10px; gap: 8px; top: 8px; width: calc(100% - 16px); }
-      .nav-brand .text { display: none; }
-      .nav-links { order: 3; flex-basis: 100%; }
+      .page { padding: 88px 16px 10px; }
+      .top-bar { flex-wrap: nowrap; border-radius: 20px; padding: 8px 10px; gap: 8px; top: 8px; width: calc(100% - 16px); }
       .nav-link { padding: 6px 9px; font-size: 0.78rem; }
-      .nav-right .pk-text { display: none; }
-      .nav-right .app-nav-link { padding: 7px 9px; }
+      .search-tabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
+      .search-tabs::-webkit-scrollbar { display: none; }
+      .search-tabs .pill { flex-shrink: 0; }
       .ui-switch .label-text { display: none; }
       .result-card .top .thumb { width: 100%; min-width: unset; height: 120px; }
       .result-card .bottom .q-grid { grid-template-columns: 1fr; }
@@ -1595,6 +1630,9 @@
 </head>
 <body id="top">
   <div class="top-bar">
+    <button class="menu-btn" id="menuBtn" onclick="openSidebar()" aria-label="Menu">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <a href="#top" class="nav-brand">
       <img src="/static/prime.png" alt="PrimeDownloader">
       <span class="text">Prime<span>Downloader</span></span>
@@ -1630,6 +1668,46 @@
       </span>
     </div>
   </div>
+  <div class="side-backdrop" id="sideBackdrop" onclick="closeSidebar()"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Menu">
+    <div class="side-head">
+      <a href="#top" class="nav-brand" onclick="closeSidebar()">
+        <img src="/static/prime.png" alt="PrimeDownloader">
+        <span class="text">Prime<span>Downloader</span></span>
+      </a>
+      <button class="menu-btn side-close" onclick="closeSidebar()" aria-label="Close menu">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="side-nav">
+      <a class="nav-link active" data-page="downloader" onclick="showPage('downloader')">Downloader</a>
+      <a class="nav-link" data-page="library" onclick="showPage('library')">Library</a>
+      <a class="nav-link" data-page="channels" onclick="showPage('channels')">Channels</a>
+      <a class="nav-link" data-page="ai" onclick="showPage('ai')">AI Summary</a>
+      <a class="nav-link" data-page="processing" onclick="showPage('processing')">Processing</a>
+      <a class="nav-link" data-page="subtitles" onclick="showPage('subtitles')">Subtitles</a>
+      <a class="nav-link" data-page="metadata" onclick="showPage('metadata')">Metadata</a>
+      <a class="nav-link" data-page="settings" onclick="showPage('settings')">Settings</a>
+      <a onclick="closeSidebar();openModal('docs')" class="nav-link">API</a>
+    </nav>
+    <div class="side-divider"></div>
+    <div class="side-label">Theme</div>
+    <select id="themeSelect3" class="theme-select side-theme" title="Theme" onchange="setTheme(this.value)">
+      <option value="midnight">Midnight</option>
+      <option value="light">Light</option>
+      <option value="aurora">Aurora</option>
+      <option value="sunset">Sunset</option>
+      <option value="ocean">Ocean</option>
+      <option value="forest">Forest</option>
+      <option value="candy">Candy</option>
+    </select>
+    <div class="side-divider"></div>
+    <div class="side-label">Language</div>
+    <div class="side-lang">
+      <button class="pill lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
+      <button class="pill lang-btn" data-lang="bn" onclick="setLang('bn')">বাংলা</button>
+    </div>
+  </aside>
   <div class="page app-page active" id="page-downloader">
    <div class="hero-col">
     <div class="hero-center">
@@ -1961,7 +2039,7 @@ No account, no ads, no tracking. Source: github.com/raihan-rifat07/PrimeDownload
       <a href="https://github.com/raihan-rifat007" target="_blank" class="gh" aria-label="GitHub"><i class="fab fa-github"></i></a>
     </div>
     <a href="https://ko-fi.com/raihan07" target="_blank" rel="noopener noreferrer" class="coffee-btn"><i class="fas fa-mug-hot"></i> Buy me a coffee</a>
-    <div class="footer-heart">Build with <span class="heart">❤</span> by <span class="name">raihan07</span></div>
+    <div class="footer-heart">Build with <span class="heart"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span> by <span class="name">raihan07</span></div>
     <div class="footer-bottom">&copy; 2026 PrimeDownloader &bull; All rights reserved</div>
   </footer>
   <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
@@ -1975,15 +2053,31 @@ No account, no ads, no tracking. Source: github.com/raihan-rifat07/PrimeDownload
       localStorage.setItem('prime_theme', t);
       const s1 = document.getElementById('themeSelect');
       const s2 = document.getElementById('themeSelect2');
+      const s3 = document.getElementById('themeSelect3');
       if (s1) s1.value = t;
       if (s2) s2.value = t;
+      if (s3) s3.value = t;
     }
     (function loadTheme() {
       const saved = localStorage.getItem('prime_theme') || localStorage.getItem('theme') || 'midnight';
       setTheme(saved === 'dark' ? 'midnight' : saved);
     })();
     const PAGES = ['downloader', 'library', 'channels', 'ai', 'processing', 'subtitles', 'metadata', 'settings'];
+    function openSidebar() {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('sideBackdrop').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeSidebar() {
+      const sb = document.getElementById('sidebar');
+      if (sb) sb.classList.remove('open');
+      const bd = document.getElementById('sideBackdrop');
+      if (bd) bd.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
     function showPage(name) {
+      closeSidebar();
       const page = PAGES.includes(name) ? name : 'downloader';
       for (const p of PAGES) {
         const el = document.getElementById('page-' + p);
