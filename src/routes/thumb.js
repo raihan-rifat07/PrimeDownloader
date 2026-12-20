@@ -7,7 +7,10 @@ const {
   UpstreamError
 } = require('../services/upstream');
 const router = express.Router();
-const ALLOWED_HOSTS = ['i.ytimg.com', 'yt3.ggpht.com'];
+// Image CDNs the app itself returns in search/resolve results. Keep this
+// list narrow on purpose: the proxy has no other host check, so only real
+// public image hosts belong here (never user-supplied/arbitrary hosts).
+const ALLOWED_HOSTS = ['i.ytimg.com', 'yt3.ggpht.com', 'i.scdn.co', 'i1.sndcdn.com'];
 const ALLOWED_SUFFIXES = ['.cdninstagram.com', '.tiktokcdn.com', '.fbcdn.net', '.twimg.com', '.pinimg.com'];
 function hostAllowed(host) {
   const h = host.toLowerCase();

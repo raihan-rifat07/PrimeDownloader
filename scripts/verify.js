@@ -275,7 +275,7 @@ async function main() {
     const oldName = new RegExp('ytdown' + 'load', 'i');
     const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     check('no old project-name refs remain (index.html + README)', !oldName.test(indexHtml) && !oldName.test(readme));
-    check('og:url + og:image point at primedownloaderx', indexHtml.includes('property="og:url" content="https://primedownloaderx.onrender.com"') && indexHtml.includes('https://primedownloaderx.onrender.com/static/og-image.png') && readme.includes('github.com/raihan-rifat07/PrimeDownloader'));
+    check('og:url + og:image point at primedownloader-1gpi', indexHtml.includes('property="og:url" content="https://primedownloader-1gpi.onrender.com"') && indexHtml.includes('https://primedownloader-1gpi.onrender.com/static/og-image.png') && readme.includes('github.com/raihan-rifat07/PrimeDownloader'));
     check('preview-only: thumb click threads previewOnly, finishPreview never saveCards', indexHtml.includes('startDownload(idx, lowest.id, true)') && indexHtml.includes('if (c && c.previewOnly) return finishPreview(idx);') && (() => {
       const s = indexHtml.indexOf('function finishPreview');
       const e = indexHtml.indexOf('function finishDownload', s);

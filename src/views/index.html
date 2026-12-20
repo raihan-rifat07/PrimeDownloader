@@ -8,15 +8,15 @@
   <link rel="apple-touch-icon" href="/static/prime.png">
   <meta property="og:title" content="PrimeDownloader - Ads Free Media Downloader">
   <meta property="og:description" content="Download videos from YouTube, Facebook, Instagram and 1000+ platforms for free.">
-  <meta property="og:image" content="https://primedownloaderx.onrender.com/static/og-image.png">
+  <meta property="og:image" content="https://primedownloader-1gpi.onrender.com/static/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:url" content="https://primedownloaderx.onrender.com">
+  <meta property="og:url" content="https://primedownloader-1gpi.onrender.com">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="PrimeDownloader - Ads Free Media Downloader">
   <meta name="twitter:description" content="Download videos from any platform for free.">
-  <meta name="twitter:image" content="https://primedownloaderx.onrender.com/static/og-image.png">
+  <meta name="twitter:image" content="https://primedownloader-1gpi.onrender.com/static/og-image.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://i.ytimg.com">
@@ -2706,7 +2706,7 @@ No account, no ads, no tracking. Source: github.com/raihan-rifat07/PrimeDownload
         box.innerHTML = results.map((r, i) => {
           const meta = [r.artist, r.durationSeconds ? fmtDur(r.durationSeconds) : '', r.playCount != null ? fmtNum(r.playCount) + ' plays' : '', r.viewCount != null ? fmtNum(r.viewCount) + ' views' : ''].filter(Boolean).join(' · ');
           return `<button class="search-item" onclick="pickSearchResult(${i})">
-            ${r.image ? `<img src="${esc(r.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : `<span class="no-thumb" style="width:72px;height:54px;flex-shrink:0;"><i class="fas fa-music"></i></span>`}
+            ${r.image ? `<img src="${esc(r.image)}" alt="" loading="lazy" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/api/thumb?u='+encodeURIComponent(this.src)}else{this.style.display='none'}">` : `<span class="no-thumb" style="width:72px;height:54px;flex-shrink:0;"><i class="fas fa-music"></i></span>`}
             <span class="s-body"><span class="s-title">${esc(r.title || 'Untitled')}</span><span class="s-meta">${esc(meta)}</span></span>
             <span class="s-go"><i class="fas fa-arrow-down"></i></span>
           </button>`;
