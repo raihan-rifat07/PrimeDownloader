@@ -8,6 +8,7 @@ const {
 const ytdlp = require('./ytdlp');
 const yts = require('./ytsdownloader');
 const mediadl = require('./mediadl');
+const ampx = require('./ampx');
 const videodropper = require('./videodropper');
 const snapgram = require('./snapgram');
 const tiktok = require('./tiktok');
@@ -373,6 +374,22 @@ function youtubeContenders(url, detected, kind) {
       const dl = await ytdlp.info(url);
       if (dl && Array.isArray(dl.formats) && dl.formats.length > 0) return dl;
       throw new UpstreamError(502, 'yt-dlp returned no formats.');
+    }
+  }, {
+    name: 'ampx',
+    tier: 'main',
+    run: async () => {
+      const data = await ampx.resolve(url, kind);
+      if (!data || !Array.isArray(data.formats) || data.formats.length === 0) {
+        throw new UpstreamError(502, 'ampx returned no formats.');
+      }
+      return {
+        ...data,
+        platform: 'youtube',
+        videoId: detected.id,
+        source: 'ampx',
+        hasAudio: true
+      };
     }
   }, {
     name: 'yts',
