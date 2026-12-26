@@ -129,7 +129,7 @@
     .mini-btn:hover { border-color: var(--fg); }
     .theme-select {
       background: var(--card); color: var(--fg); border: 1px solid var(--card-border);
-      border-radius: 999px; padding: 8px 12px; font-size: 13px; width: auto;
+      border-radius: 10px; padding: 8px 12px; font-size: 13px; width: auto;
     }
 
     /* ============ Pills (tabs / formats) ============ */
@@ -144,18 +144,20 @@
     .pill:hover { color: var(--fg); border-color: var(--fg); }
     .pill.active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 
-    /* ============ Header (floating pill, quiet) ============ */
+    /* ============ Header — PrimeDownloader's own: full-width quiet bar,
+       NOT xdownload's floating pill. Hairline bottom border, no radius,
+       no pill shadow. ============ */
     .top-bar {
-      position: sticky; top: 12px; z-index: 60;
-      width: calc(100% - 24px); max-width: 1080px; margin: 12px auto 0;
-      display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px;
-      background: var(--header-bg); border: 1px solid var(--card-border); border-radius: 999px;
-      box-shadow: var(--header-shadow);
+      position: sticky; top: 0; z-index: 60;
+      width: 100%; margin: 0; padding: 12px 24px;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--header-bg); border: none; border-bottom: 1px solid var(--card-border); border-radius: 0;
+      box-shadow: none;
       -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
     }
     .menu-btn {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; border-radius: 50%; border: none;
+      width: 32px; height: 32px; border-radius: 8px; border: none;
       background: transparent; color: var(--fg); flex: none;
       transition: background-color 0.2s var(--ease-out);
     }
@@ -167,12 +169,12 @@
     .nav-brand .text span { color: var(--muted); font-weight: 500; }
     .nav-links { display: flex; align-items: center; gap: 2px; }
     .nav-link {
-      padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
       color: var(--muted); cursor: pointer; white-space: nowrap;
       transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
     }
     .nav-link:hover { color: var(--fg); }
-    .nav-link.active { background: var(--fg); color: var(--bg); }
+    .nav-link.active { background: var(--card); color: var(--fg); }
     .nav-right { display: flex; align-items: center; gap: 8px; flex: none; }
     @media (max-width: 900px) { .nav-links { display: none; } }
 
