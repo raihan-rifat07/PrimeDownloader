@@ -38,7 +38,7 @@
       --font-body: 'Inter', system-ui, -apple-system, sans-serif;
       --header-bg: rgba(20, 20, 20, 0.82); --header-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
       --sky: #38bdf8;
-      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
     [data-theme="light"] {
       --bg: #eef0f2; --fg: #17191c; --accent: #17191c; --accent-hover: #333333;
@@ -47,31 +47,6 @@
       --shimmer: linear-gradient(90deg, #e2e5e9 25%, #ffffff 50%, #e2e5e9 75%);
       --btn-shine: rgba(255, 255, 255, 0.45); --header-bg: rgba(255, 255, 255, 0.85);
       --header-shadow: 0 10px 32px rgba(16, 24, 40, 0.14); --switch-bg: #CCCCCC; --circle-bg: #5f6368;
-    }
-    [data-theme="aurora"] {
-      --bg: #0d1526; --fg: #e8f0ff; --accent: #7dd3fc; --accent-hover: #38bdf8;
-      --muted: #7d8aa5; --card: #131f38; --card-border: #24365c;
-      --success: #4ade80; --error: #f87171; --header-bg: rgba(19, 31, 56, 0.85);
-    }
-    [data-theme="sunset"] {
-      --bg: #1c1008; --fg: #ffedd5; --accent: #fb923c; --accent-hover: #f97316;
-      --muted: #a08a76; --card: #2a1a0e; --card-border: #4a2f1a;
-      --success: #4ade80; --error: #f87171; --header-bg: rgba(42, 26, 14, 0.85);
-    }
-    [data-theme="ocean"] {
-      --bg: #06202a; --fg: #d9f4ff; --accent: #22d3ee; --accent-hover: #06b6d4;
-      --muted: #6b93a3; --card: #0a2e3d; --card-border: #155e75;
-      --success: #4ade80; --error: #f87171; --header-bg: rgba(10, 46, 61, 0.85);
-    }
-    [data-theme="forest"] {
-      --bg: #0c1a10; --fg: #dcfce7; --accent: #86efac; --accent-hover: #4ade80;
-      --muted: #6f8f78; --card: #14261a; --card-border: #234732;
-      --success: #4ade80; --error: #f87171; --header-bg: rgba(20, 38, 26, 0.85);
-    }
-    [data-theme="candy"] {
-      --bg: #221028; --fg: #fce7f3; --accent: #f472b6; --accent-hover: #ec4899;
-      --muted: #a37ba0; --card: #331640; --card-border: #5b2a6e;
-      --success: #4ade80; --error: #f87171; --header-bg: rgba(51, 22, 64, 0.85);
     }
 
     /* ============ Base (unslop: 4px grid, quiet chrome, one accent) ============ */
@@ -144,6 +119,46 @@
     .pill:hover { color: var(--fg); border-color: var(--fg); }
     .pill.active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 
+
+    /* ============ beUI components (ported tokens, vanilla) ============ */
+    /* Theme toggle: sun/moon swap + circle view-transition reveal (700ms) */
+    .be-theme-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: none; background: transparent; color: var(--fg); flex: none; transition: background-color 0.2s var(--ease-out), transform 0.1s var(--ease-out); }
+    .be-theme-toggle:hover { background: var(--card); }
+    .be-theme-toggle:active { transform: scale(0.97); }
+    .be-theme-toggle i { font-size: 15px; }
+    .be-theme-toggle .icon-moon { display: none; }
+    html[data-theme="light"] .be-theme-toggle .icon-sun { display: none; }
+    html[data-theme="light"] .be-theme-toggle .icon-moon { display: inline-block; }
+    ::view-transition-old(root) { animation: none; }
+    ::view-transition-new(root) { animation: beui-circle-reveal 700ms cubic-bezier(0.4, 0, 0.2, 1); }
+    @keyframes beui-circle-reveal { from { clip-path: circle(0 at var(--beui-vt-x, 100%) var(--beui-vt-y, 0px)); } to { clip-path: circle(150% at var(--beui-vt-x, 100%) var(--beui-vt-y, 0px)); } }
+    /* Switch: 48x28 track, 20px thumb, heavy spring feel */
+    input[type="checkbox"].be-switch { appearance: none; -webkit-appearance: none; flex: none; width: 48px; height: 28px; border-radius: 999px; border: none; background: color-mix(in srgb, var(--muted) 60%, transparent); position: relative; cursor: pointer; padding: 0; margin: 0; transition: background-color 0.2s var(--ease-out); }
+    input[type="checkbox"].be-switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s var(--ease-out); }
+    input[type="checkbox"].be-switch:checked { background: var(--fg); }
+    input[type="checkbox"].be-switch:checked::after { transform: translateX(20px); }
+    input[type="checkbox"].be-switch:active::after { transform: scale(0.9); }
+    input[type="checkbox"].be-switch:checked:active::after { transform: translateX(20px) scale(0.9); }
+    input[type="checkbox"].be-switch:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+    /* Tabs: rounded container, active pill is the primary fill */
+    .pill-group { background: var(--card); border: 1px solid var(--card-border); border-radius: 999px; padding: 4px; width: fit-content; gap: 4px; }
+    /* Badge: h-6 px-2 text-11, tabular numbers */
+    .tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card); color: var(--muted); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .direct-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); background: color-mix(in srgb, var(--success) 10%, transparent); }
+    /* Empty state: centered icon, display title, muted body */
+    .be-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 24px; text-align: center; }
+    .be-empty .be-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--card-border); background: var(--bg); color: var(--muted); font-size: 16px; }
+    .be-empty h4 { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+    .be-empty p { max-width: 320px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+    /* Toast: bordered, strong border, bottom center */
+    #beToastBox { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+    .be-toast { background: var(--bg); color: var(--fg); border: 1px solid var(--card-border); border-radius: 999px; padding: 10px 18px; font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.16); opacity: 0; transform: translateY(8px); transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out); white-space: nowrap; }
+    .be-toast.in { opacity: 1; transform: none; }
+    /* Tooltip: CSS-only bubble from data-tip */
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500; padding: 6px 10px; border-radius: 8px; white-space: nowrap; z-index: 130; pointer-events: none; }
+    [data-tip-below]:hover::after { top: calc(100% + 8px); bottom: auto; }
+
     /* ============ Header — floating pill, as it was ============ */
     .top-bar {
       position: sticky; top: 12px; z-index: 60;
@@ -177,11 +192,11 @@
     @media (max-width: 900px) { .nav-links { display: none; } }
 
     /* ============ Drawer ============ */
-    .side-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease-out); }
+    .side-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease-out); }
     .side-backdrop.open { opacity: 1; pointer-events: auto; }
     .sidebar {
       position: fixed; top: 0; left: 0; bottom: 0; width: 280px; z-index: 100;
-      background: var(--bg); border-right: 1px solid var(--card-border);
+      background: var(--bg); border-right: 1px solid var(--card-border); border-radius: 0 16px 16px 0; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.16);
       transform: translateX(-100%); transition: transform 0.25s var(--ease-out);
       display: flex; flex-direction: column; padding: 20px 16px; overflow-y: auto;
     }
@@ -216,8 +231,8 @@
     /* ============ Hero (xdownload — one bright element) ============ */
     .hero { text-align: center; padding: 24px 0 0; }
     .hero-badge {
-      display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500;
-      background: var(--card); border: 1px solid var(--card-border); padding: 8px 16px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; font-size: 12px; font-weight: 500;
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 999px;
       margin-bottom: 20px;
     }
     .hero-badge i { color: var(--sky); font-size: 12px; }
@@ -333,7 +348,7 @@
     .result-card .card-error-msg { font-size: 13px; color: var(--error); margin-top: 6px; }
     .result-card .card-error-url { font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-all; }
     @keyframes shimmer { to { background-position: -200% 0; } }
-    .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--card-border); border-top-color: var(--fg); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px; }
+    .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--card-border); border-top-color: var(--fg); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ============ History / lists ============ */
@@ -491,15 +506,7 @@
       <a class="nav-link" data-page="library" onclick="showPage('library')">Library</a>
     </nav>
     <div class="nav-right">
-      <select id="themeSelect" class="theme-select" title="Theme" onchange="setTheme(this.value)">
-        <option value="midnight">Midnight</option>
-        <option value="light">Light</option>
-        <option value="aurora">Aurora</option>
-        <option value="sunset">Sunset</option>
-        <option value="ocean">Ocean</option>
-        <option value="forest">Forest</option>
-        <option value="candy">Candy</option>
-      </select>
+      <button class="be-theme-toggle" onclick="toggleTheme()" aria-label="Switch to light mode" data-tip="Switch theme" data-tip-below><i class="fa-solid fa-sun icon-sun"></i><i class="fa-solid fa-moon icon-moon"></i></button>
     </div>
   </header>
 
@@ -531,15 +538,10 @@
     </nav>
     <div class="side-divider"></div>
     <div class="side-label">Theme</div>
-    <select id="themeSelect3" class="theme-select side-theme" title="Theme" onchange="setTheme(this.value)">
-      <option value="midnight">Midnight</option>
-      <option value="light">Light</option>
-      <option value="aurora">Aurora</option>
-      <option value="sunset">Sunset</option>
-      <option value="ocean">Ocean</option>
-      <option value="forest">Forest</option>
-      <option value="candy">Candy</option>
-    </select>
+    <div style="display:flex;align-items:center;gap:12px;padding:0 12px;">
+      <button class="be-theme-toggle" onclick="toggleTheme()" aria-label="Switch to light mode" data-tip="Switch theme"><i class="fa-solid fa-sun icon-sun"></i><i class="fa-solid fa-moon icon-moon"></i></button>
+      <span class="hint">Black / White</span>
+    </div>
   </aside>
 
   <!-- Downloader -->
@@ -589,7 +591,7 @@
           <label>Speed limit <input id="speedInput" type="text" placeholder="e.g. 2M" maxlength="10"></label>
           <label>Cut from (s) <input id="cutStart" type="number" min="0" placeholder="0"></label>
           <label>to (s) <input id="cutEnd" type="number" min="0" placeholder="0"></label>
-          <label><input id="liveToggle" type="checkbox"> Live stream</label>
+          <label><input id="liveToggle" class="be-switch" type="checkbox"> Live stream</label>
         </div>
         <p class="hint" style="margin-top:12px;">Cut uses seconds (e.g. 10 to 45). SponsorBlock skips sponsors, intros and outros. Speed limit like 500K or 2M. Live keeps recording until you stop it from the card.</p>
       </details>
@@ -650,7 +652,7 @@
       </div>
       <p class="hint" style="margin-top:12px;">Spotify audio is DRM-protected — tap a Spotify result and we match it on YouTube and download the MP3. TikTok search needs a free SerpBase key (500 credits, no card) — without it, paste a TikTok link on the Downloader page.</p>
       <div id="searchStatus" class="hint" style="display:none"></div>
-      <div id="searchResults" class="search-results"></div>
+      <div id="searchResults" class="search-results"><div class="be-empty"><span class="be-empty-icon"><i class="fas fa-search"></i></span><h4>Search for a song or video</h4><p>Type a name above and pick a platform to see results here.</p></div></div>
     </div>
   </main>
 
@@ -673,7 +675,7 @@
       </div>
       <p class="hint" style="margin-top:12px;">Public profiles only — private accounts cannot be read. Tap any item to download it straight from the source.</p>
       <div id="profileStatus" class="hint" style="display:none"></div>
-      <div id="profileResults" class="profile-grid"></div>
+      <div id="profileResults" class="profile-grid"><div class="be-empty"><span class="be-empty-icon"><i class="fab fa-instagram"></i></span><h4>Load a profile</h4><p>Enter a public Instagram username above to see their posts here.</p></div></div>
     </div>
   </main>
 
@@ -691,7 +693,7 @@
         <button class="mini-btn" onclick="clearLibrary()">Clear all</button>
       </div>
       <div id="libStatus" class="hint" style="margin-top:12px;"></div>
-      <div id="libList"></div>
+      <div id="libList"><div class="be-empty"><span class="be-empty-icon"><i class="fas fa-folder-open"></i></span><h4>No downloads yet</h4><p>Finished downloads will show up here.</p></div></div>
     </div>
   </main>
 
@@ -707,9 +709,9 @@
         <input id="chanUrl" type="text" placeholder="Channel URL — e.g. https://www.youtube.com/@NASA" autocomplete="off">
         <button class="fetch-btn search-btn" onclick="followChannel()">Follow</button>
       </div>
-      <label class="hint" style="display:flex;align-items:center;gap:8px;margin-top:16px;"><input id="chanAuto" type="checkbox" style="width:auto;"> Auto-download new videos</label>
+      <label class="hint" style="display:flex;align-items:center;gap:12px;margin-top:16px;"><input id="chanAuto" class="be-switch" type="checkbox"> Auto-download new videos</label>
       <div id="chanStatus" class="hint" style="margin-top:12px;"></div>
-      <div id="chanList"></div>
+      <div id="chanList"><div class="be-empty"><span class="be-empty-icon"><i class="fas fa-tv"></i></span><h4>No channels followed</h4><p>Paste a channel URL above to follow it.</p></div></div>
     </div>
   </main>
 
@@ -861,15 +863,10 @@
       </div>
       <div class="settings-tab active" id="stab-general">
         <p class="hint">Theme</p>
-        <select id="themeSelect2" class="theme-select" style="margin-top:8px;max-width:200px;" onchange="setTheme(this.value)">
-          <option value="midnight">Midnight</option>
-          <option value="light">Light</option>
-          <option value="aurora">Aurora</option>
-          <option value="sunset">Sunset</option>
-          <option value="ocean">Ocean</option>
-          <option value="forest">Forest</option>
-          <option value="candy">Candy</option>
-        </select>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+          <button class="be-theme-toggle" onclick="toggleTheme()" aria-label="Switch to light mode" data-tip="Switch theme"><i class="fa-solid fa-sun icon-sun"></i><i class="fa-solid fa-moon icon-moon"></i></button>
+          <span class="hint">Black / White — tap to switch</span>
+        </div>
         <p class="hint" style="margin-top:16px;">Browser history (Recent downloads) can be cleared from the Downloader page.</p>
         <p class="hint">Server health: <a onclick="showPage('downloader')" style="cursor:pointer;text-decoration:underline;">open /api/doctor</a> — or run <code>node cli.js doctor</code>.</p>
       </div>
@@ -939,6 +936,7 @@ No account, no ads, no tracking. Source: github.com/raihan-rifat07/PrimeDownload
     <div class="footer-bottom">&copy; 2026 PrimeDownloader &bull; All rights reserved</div>
   </footer>
 
+  <div id="beToastBox" aria-live="polite"></div>
   <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
     <div class="modal-box" id="modalBox"><div id="modalContent"></div></div>
   </div>
@@ -1210,21 +1208,43 @@ document.getElementById('platFilter')?.addEventListener('input', (e) => {
 
   </script>
   <script>
-    const THEMES = ['midnight', 'light', 'aurora', 'sunset', 'ocean', 'forest', 'candy'];
+    const THEMES = ['dark', 'light'];
     function setTheme(name) {
-      const t = THEMES.includes(name) ? name : 'midnight';
-      document.documentElement.setAttribute('data-theme', t === 'midnight' ? 'dark' : t);
+      const t = name === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
       localStorage.setItem('prime_theme', t);
-      const s1 = document.getElementById('themeSelect');
-      const s2 = document.getElementById('themeSelect2');
-      const s3 = document.getElementById('themeSelect3');
-      if (s1) s1.value = t;
-      if (s2) s2.value = t;
-      if (s3) s3.value = t;
+      document.querySelectorAll('.be-theme-toggle').forEach(b => {
+        b.setAttribute('aria-label', t === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+        b.dataset.theme = t;
+      });
+    }
+    // beUI theme toggle: sun/moon swap + circle view-transition reveal
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      const btn = document.querySelector('.be-theme-toggle');
+      if (btn) {
+        const r = btn.getBoundingClientRect();
+        document.documentElement.style.setProperty('--beui-vt-x', (r.left + r.width / 2) + 'px');
+        document.documentElement.style.setProperty('--beui-vt-y', (r.top + r.height / 2) + 'px');
+      }
+      if (document.startViewTransition) document.startViewTransition(() => setTheme(next));
+      else setTheme(next);
+    }
+    // beUI toast
+    function toast(msg) {
+      const box = document.getElementById('beToastBox');
+      if (!box) return;
+      const el = document.createElement('div');
+      el.className = 'be-toast';
+      el.textContent = msg;
+      box.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('in'));
+      setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 250); }, 2600);
     }
     (function loadTheme() {
-      const saved = localStorage.getItem('prime_theme') || localStorage.getItem('theme') || 'midnight';
-      setTheme(saved === 'dark' ? 'midnight' : saved);
+      let saved = localStorage.getItem('prime_theme') || localStorage.getItem('theme') || 'dark';
+      if (saved !== 'light' && saved !== 'dark') saved = 'dark';
+      setTheme(saved);
     })();
     const PAGES = ['downloader', 'search', 'instagram', 'library', 'channels', 'ai', 'processing', 'subtitles', 'metadata', 'platforms', 'faq', 'settings'];
     function openSidebar() {
@@ -1378,6 +1398,7 @@ document.getElementById('platFilter')?.addEventListener('input', (e) => {
       const v = (document.getElementById('tokenInput').value || '').trim();
       if (v) localStorage.setItem('prime_token', v);
       document.getElementById('tokenBar').style.display = 'none';
+      if (v) toast('Token saved');
     }
     const HISTORY_KEY = 'prime_history';
     function getHistory() {
@@ -1391,6 +1412,7 @@ document.getElementById('platFilter')?.addEventListener('input', (e) => {
     }
     function clearHistory() {
       localStorage.removeItem(HISTORY_KEY);
+      toast('History cleared');
       renderHistory();
     }
     function renderHistory() {
@@ -1413,6 +1435,7 @@ document.getElementById('platFilter')?.addEventListener('input', (e) => {
         const res = await fetch('/api/cookies', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text });
         const data = await res.json();
         status.textContent = res.ok ? t('cookiesSaved') : (data.error || 'Failed.');
+        if (res.ok) toast('Cookies saved');
       } catch (err) {
         status.textContent = err.message;
       }
@@ -1422,6 +1445,7 @@ document.getElementById('platFilter')?.addEventListener('input', (e) => {
       await fetch('/api/cookies', { method: 'DELETE' });
       document.getElementById('cookiesText').value = '';
       status.textContent = t('cookiesCleared');
+      toast('Cookies cleared');
     }
     async function loadCookiesState() {
       try {
@@ -2158,7 +2182,7 @@ document.getElementById('platFilter')?.addEventListener('input', (e) => {
     }
     function copyTranscript(btn) {
       const text = transcriptExport(window._trSegs || [], 'txt');
-      const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy all'; }, 1500); };
+      const done = () => { btn.textContent = 'Copied ✓'; toast('Transcript copied'); setTimeout(() => { btn.textContent = 'Copy all'; }, 1500); };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done, () => downloadText('transcript.txt', text));
       } else {
