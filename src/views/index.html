@@ -37,11 +37,11 @@
       --font-display: 'Space Grotesk', 'Inter', sans-serif;
       --font-body: 'Inter', system-ui, -apple-system, sans-serif;
       --header-bg: rgba(20, 20, 20, 0.82); --header-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
-      --sky: #38bdf8;
+      --sky: #86efac; --pill-bg: #86efac; --pill-text: #14532d;
       --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
     [data-theme="light"] {
-      --bg: #eef0f2; --fg: #17191c; --accent: #17191c; --accent-hover: #333333;
+      --bg: #eef0f2; --fg: #17191c; --accent: #17191c; --accent-hover: #333333; --sky: #15803d;
       --muted: #5f6368; --card: #ffffff; --card-border: #c9ced6;
       --shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 6px 20px rgba(16, 24, 40, 0.06);
       --shimmer: linear-gradient(90deg, #e2e5e9 25%, #ffffff 50%, #e2e5e9 75%);
@@ -237,13 +237,13 @@
     }
     .hero-badge i { color: var(--sky); font-size: 12px; }
     .hero h1 { font-family: var(--font-display); font-size: clamp(36px, 8vw, 60px); font-weight: 700; letter-spacing: -1.5px; line-height: 1.05; }
-    /* Video pill — solid sky, dark navy text. xdownload's red pill is gone. */
+    /* Video pill — soft green, dark green text. xdownload's red pill is gone. */
     .video-pill {
       display: inline-flex; align-items: center; justify-content: center; gap: 12px;
       padding: 10px 28px 11px 24px; border-radius: 999px; margin-top: 20px;
-      background: var(--sky); color: #082f49;
+      background: var(--pill-bg); color: var(--pill-text);
       font-family: var(--font-display); font-size: clamp(26px, 6vw, 40px); font-weight: 700; letter-spacing: -0.8px; line-height: 1.05;
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 8px 24px rgba(134, 239, 172, 0.35);
     }
     .hero-sub { color: var(--muted); font-size: clamp(15px, 3.5vw, 18px); line-height: 1.5; max-width: 440px; margin: 24px auto 0; }
     .hero-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
@@ -418,7 +418,7 @@
     .fitem[open] { border-color: var(--fg); }
     .fitem summary { font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; }
     .fitem summary::-webkit-details-marker { display: none; }
-    .fitem summary::after { content: ''; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/12px no-repeat; transition: transform 0.2s var(--ease-out); }
+    .fitem summary::after { content: ''; flex: none; width: 24px; height: 24px; border-radius: 50%; color: var(--sky); background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/12px no-repeat; transition: transform 0.2s var(--ease-out); }
     .fitem[open] summary::after { transform: rotate(45deg); }
     .fitem p, .fitem ul { color: var(--muted); font-size: 14px; line-height: 1.7; padding: 0 16px 16px; }
     .fitem ul { margin-left: 18px; }
