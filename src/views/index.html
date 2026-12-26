@@ -84,6 +84,7 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); white-space: nowrap;
     }
     [data-tear] { touch-action: pan-y; }
+    #fullVeil { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
 
     /* ============ beUI buttons ============ */
     .be-btn, .fetch-btn, .mini-btn {
@@ -544,6 +545,8 @@
     </div>
   </aside>
 
+  <div id="fullVeil" data-tear="full"></div>
+
   <!-- Downloader -->
   <main class="page page-narrow app-page active" id="page-downloader">
     <div class="hero">
@@ -556,7 +559,7 @@
         <span class="chip"><i class="fa-solid fa-check"></i>Works on phone</span>
       </div>
     </div>
-    <div class="dl-card" data-tear="dlcard">
+    <div class="dl-card">
       <div class="card-title"><span class="play-badge"><i class="fa-solid fa-play"></i></span>Video</div>
       <textarea id="urls" placeholder="Paste one or more URLs…" rows="2"></textarea>
       <p class="hint" style="margin-top:8px;"><i class="fas fa-arrow-right"></i> Multiple links? Separate with spaces, commas, or newlines.</p>
@@ -625,9 +628,9 @@
       <h2 class="sec-title">How it works</h2>
       <p class="sec-sub">Three steps, nothing to install.</p>
       <div class="steps-grid">
-        <div class="step-card" data-tear="step1"><span class="step-num">1</span><i class="fas fa-link"></i><h3>Paste a link</h3><p>Copy any video link and paste it in the box above.</p></div>
-        <div class="step-card" data-tear="step2"><span class="step-num">2</span><i class="fas fa-search"></i><h3>Fetch</h3><p>Preview the video, pick a quality, check the transcript.</p></div>
-        <div class="step-card" data-tear="step3"><span class="step-num">3</span><i class="fas fa-download"></i><h3>Download</h3><p>Tap a quality and the file downloads straight to your device.</p></div>
+        <div class="step-card"><span class="step-num">1</span><i class="fas fa-link"></i><h3>Paste a link</h3><p>Copy any video link and paste it in the box above.</p></div>
+        <div class="step-card"><span class="step-num">2</span><i class="fas fa-search"></i><h3>Fetch</h3><p>Preview the video, pick a quality, check the transcript.</p></div>
+        <div class="step-card"><span class="step-num">3</span><i class="fas fa-download"></i><h3>Download</h3><p>Tap a quality and the file downloads straight to your device.</p></div>
       </div>
     </section>
   </main>
@@ -639,7 +642,7 @@
       <h1>Search by name</h1>
       <p>Find a song or video by name, then download it. No account, no key.</p>
     </div>
-    <div class="panel" data-tear="search">
+    <div class="panel">
       <div class="pill-group search-tabs" style="margin-bottom:16px;">
         <button class="pill active" data-search-platform="youtube" onclick="setSearchTab(this)">YouTube</button>
         <button class="pill" data-search-platform="soundcloud" onclick="setSearchTab(this)">SoundCloud</button>
@@ -663,7 +666,7 @@
       <h1>Instagram profile</h1>
       <p>Enter any public Instagram username and download their posts, reels or stories. No login, no key.</p>
     </div>
-    <div class="panel" data-tear="instagram">
+    <div class="panel">
       <div class="pill-group search-tabs" style="margin-bottom:16px;">
         <button class="pill active" data-profile-kind="posts" onclick="setProfileTab(this)">Posts</button>
         <button class="pill" data-profile-kind="reels" onclick="setProfileTab(this)">Reels</button>
@@ -686,7 +689,7 @@
       <h1>Download Library</h1>
       <p>Every finished download, on this server.</p>
     </div>
-    <div class="panel" data-tear="library">
+    <div class="panel">
       <div class="field-row">
         <input id="libSearch" type="text" placeholder="Search the library…" autocomplete="off" onkeydown="if(event.key==='Enter')loadLibrary()">
         <button class="fetch-btn search-btn" onclick="loadLibrary()">Search</button>
@@ -704,7 +707,7 @@
       <h1>Followed Channels</h1>
       <p>YouTube · Bilibili · Youku — new videos, auto-download.</p>
     </div>
-    <div class="panel" data-tear="channels">
+    <div class="panel">
       <div class="field-row">
         <input id="chanUrl" type="text" placeholder="Channel URL — e.g. https://www.youtube.com/@NASA" autocomplete="off">
         <button class="fetch-btn search-btn" onclick="followChannel()">Follow</button>
@@ -722,7 +725,7 @@
       <h1>AI Video Summary</h1>
       <p>Gemini · OpenAI · Ollama.</p>
     </div>
-    <div class="panel" data-tear="ai">
+    <div class="panel">
       <div class="field-row">
         <input id="aiUrl" type="text" placeholder="YouTube video URL…" autocomplete="off">
         <button class="fetch-btn search-btn" onclick="summarizeVideo()">Summarize</button>
@@ -739,7 +742,7 @@
       <h1>Video Processing</h1>
       <p>Plain-English edits, powered by ffmpeg.</p>
     </div>
-    <div class="panel" data-tear="processing">
+    <div class="panel">
       <p class="hint">Download a video first, then paste its job id (from the download card URL) and an instruction.</p>
       <div class="field-row" style="margin-top:12px;">
         <input id="procJob" type="text" placeholder="Job id…" autocomplete="off">
@@ -760,7 +763,7 @@
       <h1>Subtitle Workshop</h1>
       <p>SRT · VTT · ASS — edit, fix, translate.</p>
     </div>
-    <div class="panel" data-tear="subtitles">
+    <div class="panel">
       <textarea id="subText" rows="5" placeholder="Paste SRT or VTT text here…"></textarea>
       <div class="adv-grid">
         <button class="mini-btn" onclick="parseSubs()">Load cues</button>
@@ -791,7 +794,7 @@
       <h1>Metadata Fetcher</h1>
       <p>Info, description, comments and thumbnails — no download.</p>
     </div>
-    <div class="panel" data-tear="metadata">
+    <div class="panel">
       <div class="field-row">
         <input id="metaUrl" type="text" placeholder="Video URL…" autocomplete="off" onkeydown="if(event.key==='Enter')fetchMetadata()">
         <button class="fetch-btn search-btn" onclick="fetchMetadata()">Fetch</button>
@@ -809,7 +812,7 @@
       <p>One box for all of these — and 1000+ more via the universal engine.</p>
     </div>
     <div class="plat-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="platFilter" placeholder="Search platforms" autocomplete="off" aria-label="Search platforms"></div>
-    <div class="plat-strip" data-tear="platforms">
+    <div class="plat-strip">
       <span class="platform-badge"><i class="fab fa-youtube"></i>YouTube</span>
       <span class="platform-badge"><i class="fab fa-tiktok"></i>TikTok</span>
       <span class="platform-badge"><i class="fab fa-instagram"></i>Instagram</span>
@@ -834,7 +837,7 @@
       <div class="kicker">FAQ</div>
       <h1>Honest answers</h1>
     </div>
-    <div class="faq-list" data-tear="faq">
+    <div class="faq-list">
       <details class="fitem" open><summary>How do I download a video?</summary><ul style="list-style:decimal"><li>Copy any video link and paste it into the box on the Downloader page.</li><li>Press <strong>Fetch</strong> — the preview loads automatically.</li><li>Pick a quality and the file downloads straight to your device.</li></ul></details>
       <details class="fitem"><summary>Is PrimeDownloader free? Do I need an account?</summary><p>Yes, it is free, and there is no account, sign-up or app to install. MP4, MP3, M4A, subtitles, playlists and transcripts — with live progress.</p></details>
       <details class="fitem"><summary>Which sites work?</summary><p>YouTube, TikTok, Instagram, Facebook, X, Pinterest, Dailymotion, MediaFire, Videy, Reddit, RedNote, Likee, DramaBox, SoundCloud and Spotify — and 1000+ more via the universal yt-dlp engine.</p></details>
@@ -850,7 +853,7 @@
       <div class="kicker">Settings</div>
       <h1>Settings</h1>
     </div>
-    <div class="panel" data-tear="settings">
+    <div class="panel">
       <div class="settings-tabs pill-group">
         <button class="pill active" data-stab="general" onclick="showSettingsTab('general')">General</button>
         <button class="pill" data-stab="download" onclick="showSettingsTab('download')">Download</button>
@@ -944,9 +947,10 @@ No account, no ads, no tracking. Source: github.com/raihan-rifat07/PrimeDownload
   <script type="module">
 import * as THREE from '/static/vendor/three.module.js';
 
-// ---- Tearable UI: paper covers over the page's cards, one shared worker,
-// one fixed layer canvas. Drag a cover to tear it; the content is underneath.
-// Torn covers stay torn for the session. No front-door veil, no particles. ----
+// ---- Tearable UI: ONE paper veil over the whole UI, one shared worker,
+// one fixed layer canvas. Drag anywhere (not on a button/input/link) to
+// tear it open; the full UI is underneath and stays usable while the paper
+// is up. Torn stays torn for the session. No gate, no particles. ----
 const IS_COARSE = window.matchMedia('(pointer: coarse)').matches;
 const CFG = IS_COARSE
   ? { damping: 0.97, gravity: [0, -6e-4, 0], iterations: 1, stiffness: 0.25, threshold: 4.1, mouseStrength: 0.72 }
@@ -1016,10 +1020,15 @@ function mountCover(el, key, segX, segY, opts = {}) {
   }
   const cover = { el, key, id, mesh, geom, mat, hint, clothW, clothH, segX, segY,
     ready: false, constraintCount: 0, torn: false, fading: false, onTorn: opts.onTorn || null,
+    hintCenter: opts.hintCenter || false,
     mouseRadius: clothW * (IS_COARSE ? 0.1 : 0.2), cutRadius: clothW * 0.045 };
   covers.push(cover);
   worker.postMessage({ type: 'init', id, width: clothW, height: clothH, segX, segY, tearThreshold: CFG.threshold, stiffness: CFG.stiffness });
-  // drag to tear — interactive children (input, button...) keep working
+  // drag to tear — interactive children (input, button...) keep working.
+  // The full veil is pointer-events:none, so its drags listen on the window
+  // instead: clicks on links/inputs still land on the real element and the
+  // drag skips them, drags on empty areas tear the paper.
+  const target = opts.windowDrag ? window : el;
   const toLocal = (e) => {
     const r = el.getBoundingClientRect();
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
@@ -1027,14 +1036,14 @@ function mountCover(el, key, segX, segY, opts = {}) {
     return { x: nx * (clothW / 2), y: ny * (clothH / 2) };
   };
   let down = false, last = null;
-  el.addEventListener('pointerdown', (e) => {
+  target.addEventListener('pointerdown', (e) => {
     if (cover.torn || !cover.ready) return;
     if (e.target.closest('input, textarea, button, select, a, summary, details, [data-no-tear]')) return;
     const p = toLocal(e);
     down = true; last = p;
     worker.postMessage({ type: 'grab', id, slot: 0, x: p.x, y: p.y, z: 0, radius: cover.mouseRadius });
   });
-  el.addEventListener('pointermove', (e) => {
+  target.addEventListener('pointermove', (e) => {
     if (!down || cover.torn || !cover.ready) return;
     const p = toLocal(e);
     worker.postMessage({ type: 'moveGrab', id, slot: 0, x: p.x, y: p.y, strength: CFG.mouseStrength });
@@ -1042,8 +1051,8 @@ function mountCover(el, key, segX, segY, opts = {}) {
     last = p;
   });
   const up = () => { if (down) { down = false; last = null; worker?.postMessage({ type: 'releaseGrab', id, slot: 0 }); } };
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', up);
+  target.addEventListener('pointerup', up);
+  target.addEventListener('pointercancel', up);
   if (opts.scripted) {
     const cuts = [[-1.2, 0.9, -0.8, -0.9], [-0.6, 0.9, -0.2, -0.9], [0, 0.9, 0.4, -0.9], [0.6, 0.9, 1.0, -0.9], [1.2, 0.9, 1.6, -0.9]];
     cuts.forEach(([mx, my, px, py], i) => setTimeout(() => {
@@ -1083,8 +1092,13 @@ function layoutCover(cover) {
     // hidden page → the element has a 0 rect; park the hint off-screen
     const hidden = r.width < 40 || r.height < 40;
     cover.hint.style.display = hidden ? 'none' : '';
-    cover.hint.style.left = (r.left + r.width / 2) + 'px';
-    cover.hint.style.top = (r.top + 26) + 'px';
+    if (cover.hintCenter) {
+      cover.hint.style.left = (vw / 2) + 'px';
+      cover.hint.style.top = (vh / 2) + 'px';
+    } else {
+      cover.hint.style.left = (r.left + r.width / 2) + 'px';
+      cover.hint.style.top = (r.top + 26) + 'px';
+    }
   }
   return r.top < vh && r.bottom > 0;
 }
@@ -1131,9 +1145,8 @@ try {
     }
   });
 
-  // mounts — lazy per page: every [data-tear] panel gets a paper cover
-  // when its page is visible. Hidden pages have a 0 rect and are skipped
-  // until the page opens.
+  // mounts — the one full veil over the whole UI (dense cloth, window drag,
+  // hint at the viewport center). Torn stays torn for the session.
   const coveredKeys = new Set();
   mountPageCovers = function () {
     if (!glOK || !worker) return;
@@ -1142,8 +1155,10 @@ try {
       if (!key || coveredKeys.has(key) || isTorn(key)) return;
       const rect = el.getBoundingClientRect();
       if (rect.width < 40 || rect.height < 40) return;
-      const small = rect.width < 420;
-      const cover = mountCover(el, key, small ? 48 : 64, small ? 32 : 48);
+      const isFull = key === 'full';
+      const segX = isFull ? (IS_COARSE ? 40 : 100) : (rect.width < 420 ? 48 : 64);
+      const segY = isFull ? (IS_COARSE ? 40 : 100) : (rect.width < 420 ? 32 : 48);
+      const cover = mountCover(el, key, segX, segY, isFull ? { windowDrag: true, hintCenter: true } : undefined);
       if (cover) coveredKeys.add(key);
     });
   }
