@@ -1631,33 +1631,43 @@
 /* PrimeDownloader — Tearable film shell (layer 2, overrides the base theme).
    xdownload detailing, clean: floating pill header, glass download card,
    black gradient button with shine, preview/steps/platforms/FAQ sections.
+   Tearable UI lives IN the page now: paper covers over the download card,
+   step cards, feature cards and the platform grid — drag to tear, the
+   content is underneath. No front-door veil, no particle backdrop.
    Uses the base theme vars (--bg, --fg, --card, --card-border, --muted)
    so all 7 themes keep working. --red is the xdownload accent. */
 :root { --red: #dc0c26; --red-hi: #ff2c46; --red-lo: #a80016; }
 
-/* --- Tearable veil (front door) --- */
-#tearVeil { position: fixed; inset: 0; z-index: 200; transition: opacity .9s ease; }
-#tearVeil.leaving { opacity: 0; pointer-events: none; }
-#tearVeil canvas { position: absolute; inset: 0; touch-action: none; }
-#tearVeil .veil-copy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 24px; }
-#tearVeil .veil-eyebrow { font-size: 11px; letter-spacing: .35em; color: #111; opacity: .65; font-weight: 700; }
-#tearVeil .veil-title { margin: 14px 0 8px; font-size: clamp(44px, 9vw, 110px); line-height: .95; font-weight: 800; letter-spacing: -.02em; color: #111; font-family: var(--font-display); }
-#tearVeil .veil-sub { margin: 0; color: #333; font-size: 15px; }
-#tearVeil .veil-btn { pointer-events: auto; margin-top: 26px; padding: 13px 30px; border-radius: 999px; border: none; background: #111; color: #fafafa; font-size: 14px; font-weight: 600; cursor: pointer; }
+/* --- Tear layer (one fixed canvas renders every paper cover) --- */
+#tearLayer { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+#tearHints { position: fixed; inset: 0; z-index: 81; pointer-events: none; }
+.tear-hint {
+  position: absolute; transform: translate(-50%, -50%);
+  font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+  color: #1a1a1a; background: rgba(242, 236, 223, .92);
+  border: 1px solid rgba(26, 26, 26, .25); border-radius: 999px; padding: 6px 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18); white-space: nowrap;
+}
 
-/* --- One-take scroll backdrop (light Three.js scene, reacts to scroll) --- */
-#filmBackdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-body > .top-bar, body > .page, body > footer.footer, body > .modal-overlay { position: relative; z-index: 1; }
+/* --- Paper treatment (Tearable UI, theme-aware) --- */
+.dl-card, .step-card, .feat-card, .plat-strip { touch-action: pan-y; }
+.dl-card, .step-card, .feat-card, .plat-strip .platform-badge, .fitem {
+  box-shadow: 0 26px 60px rgba(18,12,32,.13), 0 6px 20px rgba(220,12,38,.09), inset 0 1px 0 rgba(255,255,255,.6);
+}
 
-/* --- Scroll reveal (bitta film chapters) --- */
+/* --- Scroll reveal (film chapters) --- */
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease; }
 .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
-/* --- Floating pill header (xdownload hwrap) --- */
+/* --- Floating pill header (xdownload hwrap) ---
+   Base already centers it with left:50% + translateX(-50%); the old
+   override added margin:auto on top of that and shifted it off-screen.
+   Reset left/transform here and centre with auto margins instead. --- */
 .top-bar {
-  position: sticky; top: 0; z-index: 60;
-  max-width: 860px; margin: 14px auto 0; padding: 8px 10px 8px 14px;
+  position: sticky; top: 12px; left: auto; transform: none;
+  z-index: 60; width: calc(100% - 28px); max-width: 1240px;
+  margin: 14px auto 0; padding: 8px 10px 8px 14px;
   display: flex; align-items: center; gap: 10px;
   background: color-mix(in srgb, var(--card) 92%, transparent);
   border: 1px solid var(--card-border); border-radius: 999px;
@@ -1666,11 +1676,14 @@ body > .top-bar, body > .page, body > footer.footer, body > .modal-overlay { pos
 }
 .top-bar .nav-brand { margin-right: auto; }
 .top-bar .nav-brand img { width: 40px; height: 40px; border-radius: 12px; }
-.top-bar .nav-link { border-radius: 999px; padding: 8px 14px; }
+.top-bar .nav-link { border-radius: 999px; padding: 8px 12px; font-size: 13.5px; }
 .top-bar .nav-link.active { background: var(--accent); color: var(--bg); }
 .top-bar .theme-select { border-radius: 999px; }
-@media (min-width: 900px) { .top-bar { max-width: 1240px; } .top-bar .nav-link { padding: 8px 10px; font-size: 13.5px; } .top-bar .pk-text { display: none; } }
-@media (max-width: 900px) { .top-bar .nav-links { display: none; } }
+.top-bar .pk-text { display: none; }
+@media (max-width: 900px) {
+  .top-bar { width: calc(100% - 16px); margin: 12px auto 0; padding: 7px 8px 7px 12px; }
+  .top-bar .nav-links { display: none; }
+}
 
 /* --- Hero (xdownload) --- */
 #page-downloader .hero-col { max-width: 680px; margin: 0 auto; text-align: center; }
@@ -1772,7 +1785,6 @@ body > .top-bar, body > .page, body > footer.footer, body > .modal-overlay { pos
 .footer .brandbig { font-size: clamp(46px, 12vw, 84px); font-weight: 900; letter-spacing: -2px; line-height: 1; }
 
 @media (max-width: 520px) {
-  .top-bar { margin: 12px 14px 0; padding: 7px 8px 7px 12px; }
   .dl-card { padding: 22px 18px 20px; border-radius: 26px; }
   .dl-card .card-title { font-size: 22px; }
   .sec { margin-top: 50px; }
@@ -1781,16 +1793,8 @@ body > .top-bar, body > .page, body > footer.footer, body > .modal-overlay { pos
   </style>
 </head>
 <body id="top">
-  <canvas id="filmBackdrop" aria-hidden="true"></canvas>
-  <div id="tearVeil">
-    <canvas id="veilCanvas"></canvas>
-    <div class="veil-copy">
-      <div class="veil-eyebrow">PRIMEDOWNLOADER · DOWNLOAD ANY VIDEO</div>
-      <div class="veil-title">TEAR TO<br>ENTER</div>
-      <p class="veil-sub">Drag across the paper. Rip it. The downloader is underneath.</p>
-      <button type="button" class="veil-btn" id="tearBtn">Tear it for me</button>
-    </div>
-  </div>
+  <canvas id="tearLayer" aria-hidden="true"></canvas>
+  <div id="tearHints" aria-hidden="true"></div>
 
   <div class="top-bar">
     <button class="menu-btn" id="menuBtn" onclick="openSidebar()" aria-label="Menu">
@@ -2225,183 +2229,237 @@ No account, no ads, no tracking. Source: github.com/raihan-rifat07/PrimeDownload
   <script type="module">
 import * as THREE from '/static/vendor/three.module.js';
 
-// ---- Tearable veil (front door, once per session) ----
-const veilEl = document.getElementById('tearVeil');
-const seen = (() => { try { return sessionStorage.getItem('pd-veil-torn') === '1'; } catch (_) { return false; } })();
-function removeVeil() { veilEl?.remove(); }
+// ---- Tearable UI: paper covers over the page's cards, one shared worker,
+// one fixed layer canvas. Drag a cover to tear it; the content is underneath.
+// Torn covers stay torn for the session. No front-door veil, no particles. ----
+const IS_COARSE = window.matchMedia('(pointer: coarse)').matches;
+const CFG = IS_COARSE
+  ? { damping: 0.97, gravity: [0, -6e-4, 0], iterations: 1, stiffness: 0.25, threshold: 4.1, mouseStrength: 0.72 }
+  : { damping: 0.97, gravity: [0, -3e-4, 0], iterations: 2, stiffness: 0.25, threshold: 5.5, mouseStrength: 0.6 };
 
-if (!veilEl || seen) {
-  removeVeil();
-} else {
-  const IS_COARSE = window.matchMedia('(pointer: coarse)').matches;
-  const CFG = IS_COARSE
-    ? { grid: 40, damping: 0.97, gravity: [0, -6e-4, 0], iterations: 1, stiffness: 0.25, threshold: 4.1, mouseRadius: 0.2, mouseStrength: 0.72, cutRadius: 0.05 }
-    : { grid: 100, damping: 0.97, gravity: [0, -3e-4, 0], iterations: 2, stiffness: 0.25, threshold: 5.5, mouseRadius: 0.4, mouseStrength: 0.6, cutRadius: 0.05 };
+const tornKey = (k) => 'pd-torn:' + k;
+const isTorn = (k) => { try { return sessionStorage.getItem(tornKey(k)) === '1'; } catch (_) { return false; } };
+const markTorn = (k) => { try { sessionStorage.setItem(tornKey(k), '1'); } catch (_) {} };
 
-  let renderer, scene, camera, mesh, geom, worker, ready = false, constraintCount = 0, done = false, torn = false;
-  let raf = 0;
+let layer = null, hintsBox = null, renderer = null, scene = null, camera = null, worker = null;
+let workerReady = false, glOK = false, nextId = 1;
+const covers = [];
+let raf = 0, started = false;
 
-  function finish() {
-    if (torn) return;
-    torn = true;
-    try { sessionStorage.setItem('pd-veil-torn', '1'); } catch (_) {}
-    veilEl.classList.add('leaving');
-    cancelAnimationFrame(raf);
-    setTimeout(() => { try { worker?.terminate(); } catch (_) {} renderer?.dispose(); removeVeil(); }, 900);
-  }
-
-  try {
-    const canvas = document.getElementById('veilCanvas');
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    scene = new THREE.Scene();
-    camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-    camera.position.set(0, 0, 2);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const dir = new THREE.DirectionalLight(0xffffff, 1.1);
-    dir.position.set(2, 3, 4);
-    scene.add(dir);
-
-    const aspect = window.innerWidth / window.innerHeight;
-    const width = aspect > 1 ? aspect * 2 : 2;
-    const height = aspect > 1 ? 2 : 2 / aspect;
-    const segX = CFG.grid, segY = CFG.grid;
-    const particleCount = (segX + 1) * (segY + 1);
-    geom = new THREE.BufferGeometry();
-    const pos = new Float32Array(particleCount * 3);
-    const nor = new Float32Array(particleCount * 3);
-    for (let j = 0; j <= segY; j++) for (let i = 0; i <= segX; i++) {
-      const k = (j * (segX + 1) + i) * 3;
-      pos[k] = -width / 2 + (i / segX) * width;
-      pos[k + 1] = height / 2 - (j / segY) * height;
-      pos[k + 2] = 0; nor[k + 2] = 1;
-    }
-    const idx = new Uint32Array(segX * segY * 6);
-    let n = 0;
-    for (let j = 0; j < segY; j++) for (let i = 0; i < segX; i++) {
-      const a = j * (segX + 1) + i, b = a + segX + 1;
-      idx[n++] = a; idx[n++] = b; idx[n++] = a + 1;
-      idx[n++] = b; idx[n++] = b + 1; idx[n++] = a + 1;
-    }
-    geom.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geom.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
-    geom.setIndex(new THREE.BufferAttribute(idx, 1).setUsage(THREE.DynamicDrawUsage));
-    geom.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 10);
-    mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color: 0xf2ecdf, side: THREE.DoubleSide, roughness: 0.95, metalness: 0 }));
-    scene.add(mesh);
-
-    const fitCamera = () => {
-      const a = window.innerWidth / window.innerHeight;
-      camera.left = -a; camera.right = a; camera.top = 1; camera.bottom = -1;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    };
-    fitCamera();
-    window.addEventListener('resize', fitCamera);
-
-    worker = new Worker('/static/tearable/cloth.worker.js');
-    worker.addEventListener('message', (e) => {
-      const d = e.data;
-      if (d.type === 'ready') { ready = true; constraintCount = d.constraintCount || 0; }
-      else if (d.type === 'stepResult') {
-        geom.getAttribute('position').array.set(new Float32Array(d.buffer));
-        geom.getAttribute('normal').array.set(new Float32Array(d.normals));
-        geom.getIndex().array.set(new Uint32Array(d.index));
-        geom.getAttribute('position').needsUpdate = true;
-        geom.getAttribute('normal').needsUpdate = true;
-        geom.getIndex().needsUpdate = true;
-        geom.setDrawRange(0, d.drawCount);
-        if (!done && constraintCount > 0 && d.brokenCount > Math.max(60, constraintCount * 0.06)) { done = true; finish(); }
-      }
-    });
-    worker.postMessage({ type: 'init', id: 1, width, height, segX, segY, tearThreshold: CFG.threshold, stiffness: CFG.stiffness });
-
-    const toCloth = (e) => {
-      const r = canvas.getBoundingClientRect();
-      const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-      const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
-      return { x: nx * (aspect > 1 ? aspect : 1), y: ny };
-    };
-    let down = false, last = null;
-    canvas.addEventListener('pointerdown', (e) => {
-      if (!ready) return;
-      const p = toCloth(e);
-      down = true; last = p;
-      worker.postMessage({ type: 'grab', id: 1, slot: 0, x: p.x, y: p.y, z: 0, radius: CFG.mouseRadius });
-      canvas.setPointerCapture?.(e.pointerId);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!down || !ready) return;
-      const p = toCloth(e);
-      worker.postMessage({ type: 'moveGrab', id: 1, slot: 0, x: p.x, y: p.y, strength: CFG.mouseStrength });
-      if (last) worker.postMessage({ type: 'cut', id: 1, mx: last.x, my: last.y, mz: 0, px: p.x, py: p.y, radius: CFG.cutRadius });
-      last = p;
-    });
-    const up = () => { down = false; last = null; worker?.postMessage({ type: 'releaseGrab', id: 1, slot: 0 }); };
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
-
-    document.getElementById('tearBtn')?.addEventListener('click', () => {
-      if (!ready) return;
-      [-1.2, -0.6, 0, 0.6, 1.2].forEach((x, i) => setTimeout(() => {
-        worker.postMessage({ type: 'cut', id: 1, mx: x, my: 0.9, mz: 0, px: x + 0.4, py: -0.9, radius: 0.12 });
-      }, i * 120));
-    });
-
-    const loop = () => {
-      raf = requestAnimationFrame(loop);
-      if (ready) worker.postMessage({ type: 'step', id: 1, gx: CFG.gravity[0], gy: CFG.gravity[1], gz: CFG.gravity[2], damping: CFG.damping, iterations: CFG.iterations, subSteps: 1 });
-      renderer.render(scene, camera);
-    };
-    loop();
-    // Fail-soft: if the worker never gets ready, drop the veil.
-    setTimeout(() => { if (!ready && !torn) finish(); }, 6000);
-  } catch (_) {
-    removeVeil();
-  }
+function removeLayer() {
+  cancelAnimationFrame(raf);
+  try { worker?.terminate(); } catch (_) {}
+  renderer?.dispose();
+  layer?.remove(); hintsBox?.remove();
 }
 
-// ---- One-take scroll backdrop (light particle field, reacts to scroll) ----
-try {
-  const bg = document.getElementById('filmBackdrop');
-  const r2 = new THREE.WebGLRenderer({ canvas: bg, antialias: true, alpha: true, powerPreference: 'low-power' });
-  r2.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  r2.setSize(window.innerWidth, window.innerHeight);
-  const s2 = new THREE.Scene();
-  const c2 = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-  c2.position.set(0, 0, 8);
-  const N = 500, p = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    p[i * 3] = (Math.random() - 0.5) * 24;
-    p[i * 3 + 1] = (Math.random() - 0.5) * 14;
-    p[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2;
+function coverGeom(clothW, clothH, segX, segY) {
+  const particleCount = (segX + 1) * (segY + 1);
+  const geom = new THREE.BufferGeometry();
+  const pos = new Float32Array(particleCount * 3);
+  const nor = new Float32Array(particleCount * 3);
+  for (let j = 0; j <= segY; j++) for (let i = 0; i <= segX; i++) {
+    const k = (j * (segX + 1) + i) * 3;
+    pos[k] = -clothW / 2 + (i / segX) * clothW;
+    pos[k + 1] = clothH / 2 - (j / segY) * clothH;
+    pos[k + 2] = 0; nor[k + 2] = 1;
   }
-  const g2 = new THREE.BufferGeometry();
-  g2.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const pts = new THREE.Points(g2, new THREE.PointsMaterial({ color: 0xdc0c26, size: 0.05, transparent: true, opacity: 0.55 }));
-  s2.add(pts);
-  const pts2 = new THREE.Points(g2, new THREE.PointsMaterial({ color: 0xffffff, size: 0.03, transparent: true, opacity: 0.35 }));
-  pts2.position.z = -1;
-  s2.add(pts2);
-  let scrollY = 0;
-  window.addEventListener('scroll', () => { scrollY = window.scrollY; }, { passive: true });
-  window.addEventListener('resize', () => {
-    c2.aspect = window.innerWidth / window.innerHeight;
-    c2.updateProjectionMatrix();
-    r2.setSize(window.innerWidth, window.innerHeight);
-  });
-  const loop2 = () => {
-    requestAnimationFrame(loop2);
-    pts.rotation.y += 0.0006;
-    pts.rotation.x = scrollY * 0.00012;
-    pts2.rotation.y -= 0.0004;
-    c2.position.y = -scrollY * 0.0012;
-    r2.render(s2, c2);
+  const idx = new Uint32Array(segX * segY * 6);
+  let n = 0;
+  for (let j = 0; j < segY; j++) for (let i = 0; i < segX; i++) {
+    const a = j * (segX + 1) + i, b = a + segX + 1;
+    idx[n++] = a; idx[n++] = b; idx[n++] = a + 1;
+    idx[n++] = b; idx[n++] = b + 1; idx[n++] = a + 1;
+  }
+  geom.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geom.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+  geom.setIndex(new THREE.BufferAttribute(idx, 1).setUsage(THREE.DynamicDrawUsage));
+  geom.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 10);
+  return geom;
+}
+
+function mountCover(el, key, segX, segY, opts = {}) {
+  if (!glOK || isTorn(key)) return null;
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 40 || rect.height < 40) return null;
+  const elemAspect = rect.width / rect.height;
+  const clothW = elemAspect > 1 ? elemAspect * 2 : 2;
+  const clothH = elemAspect > 1 ? 2 : 2 / elemAspect;
+  const id = nextId++;
+  const geom = coverGeom(clothW, clothH, segX, segY);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf2ecdf, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, transparent: true });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.renderOrder = 10 + id;
+  scene.add(mesh);
+  const hintText = opts.hint === undefined ? 'Drag to tear' : opts.hint;
+  const hint = hintText ? document.createElement('div') : null;
+  if (hint) {
+    hint.className = 'tear-hint';
+    hint.textContent = opts.hint;
+    hintsBox.appendChild(hint);
+  }
+  const cover = { el, key, id, mesh, geom, mat, hint, clothW, clothH, segX, segY,
+    ready: false, constraintCount: 0, torn: false, fading: false, onTorn: opts.onTorn || null,
+    mouseRadius: clothW * (IS_COARSE ? 0.1 : 0.2), cutRadius: clothW * 0.045 };
+  covers.push(cover);
+  worker.postMessage({ type: 'init', id, width: clothW, height: clothH, segX, segY, tearThreshold: CFG.threshold, stiffness: CFG.stiffness });
+  // drag to tear — interactive children (input, button...) keep working
+  const toLocal = (e) => {
+    const r = el.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
+    return { x: nx * (clothW / 2), y: ny * (clothH / 2) };
   };
-  loop2();
+  let down = false, last = null;
+  el.addEventListener('pointerdown', (e) => {
+    if (cover.torn || !cover.ready) return;
+    if (e.target.closest('input, textarea, button, select, a, summary, details, [data-no-tear]')) return;
+    const p = toLocal(e);
+    down = true; last = p;
+    worker.postMessage({ type: 'grab', id, slot: 0, x: p.x, y: p.y, z: 0, radius: cover.mouseRadius });
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!down || cover.torn || !cover.ready) return;
+    const p = toLocal(e);
+    worker.postMessage({ type: 'moveGrab', id, slot: 0, x: p.x, y: p.y, strength: CFG.mouseStrength });
+    if (last) worker.postMessage({ type: 'cut', id, mx: last.x, my: last.y, mz: 0, px: p.x, py: p.y, radius: cover.cutRadius });
+    last = p;
+  });
+  const up = () => { if (down) { down = false; last = null; worker?.postMessage({ type: 'releaseGrab', id, slot: 0 }); } };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  if (opts.scripted) {
+    const cuts = [[-1.2, 0.9, -0.8, -0.9], [-0.6, 0.9, -0.2, -0.9], [0, 0.9, 0.4, -0.9], [0.6, 0.9, 1.0, -0.9], [1.2, 0.9, 1.6, -0.9]];
+    cuts.forEach(([mx, my, px, py], i) => setTimeout(() => {
+      if (!cover.torn && cover.ready) worker.postMessage({ type: 'cut', id, mx: mx * (clothW / 2), my: my * (clothH / 2), mz: 0, px: px * (clothW / 2), py: py * (clothH / 2), radius: 0.12 });
+    }, 100 + i * 120));
+  }
+  return cover;
+}
+
+function tearCover(cover) {
+  if (cover.torn) return;
+  cover.torn = true;
+  cover.fading = true;
+  markTorn(cover.key);
+  cover.hint?.remove();
+  const cb = cover.onTorn;
+  setTimeout(() => {
+    scene.remove(cover.mesh);
+    cover.geom.dispose(); cover.mat.dispose();
+    const i = covers.indexOf(cover);
+    if (i >= 0) covers.splice(i, 1);
+    if (cb) cb();
+  }, 500);
+}
+
+function layoutCover(cover) {
+  const r = cover.el.getBoundingClientRect();
+  const vh = window.innerHeight, vw = window.innerWidth;
+  const aspect = vw / vh;
+  const worldW = r.width * (2 / vh), worldH = r.height * (2 / vh);
+  const cx = (r.left + r.width / 2) * (2 / vh) - aspect;
+  const cy = 1 - (r.top + r.height / 2) * (2 / vh);
+  cover.mesh.position.set(cx, cy, 0);
+  cover.mesh.scale.set(worldW / cover.clothW, worldH / cover.clothH, 1);
+  if (cover.hint) {
+    cover.hint.style.left = (r.left + r.width / 2) + 'px';
+    cover.hint.style.top = (r.top + 26) + 'px';
+  }
+  return r.top < vh && r.bottom > 0;
+}
+
+function fitCamera() {
+  const a = window.innerWidth / window.innerHeight;
+  camera.left = -a; camera.right = a; camera.top = 1; camera.bottom = -1;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+try {
+  layer = document.getElementById('tearLayer');
+  hintsBox = document.getElementById('tearHints');
+  renderer = new THREE.WebGLRenderer({ canvas: layer, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  scene = new THREE.Scene();
+  camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.set(0, 0, 2);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const dir = new THREE.DirectionalLight(0xffffff, 1.1);
+  dir.position.set(2, 3, 4);
+  scene.add(dir);
+  fitCamera();
+  window.addEventListener('resize', fitCamera);
+  glOK = true;
+
+  worker = new Worker('/static/tearable/cloth.worker.js');
+  worker.addEventListener('message', (e) => {
+    const d = e.data;
+    const cover = covers.find((c) => c.id === d.id);
+    if (!cover) return;
+    if (d.type === 'ready') { cover.ready = true; workerReady = true; cover.constraintCount = d.constraintCount || 0; }
+    else if (d.type === 'stepResult') {
+      cover.geom.getAttribute('position').array.set(new Float32Array(d.buffer));
+      cover.geom.getAttribute('normal').array.set(new Float32Array(d.normals));
+      cover.geom.getIndex().array.set(new Uint32Array(d.index));
+      cover.geom.getAttribute('position').needsUpdate = true;
+      cover.geom.getAttribute('normal').needsUpdate = true;
+      cover.geom.getIndex().needsUpdate = true;
+      cover.geom.setDrawRange(0, d.drawCount);
+      if (!cover.torn && cover.constraintCount > 0 && d.brokenCount > Math.max(40, cover.constraintCount * 0.02)) tearCover(cover);
+    }
+  });
+
+  // mounts — the download card first, then the sections below the fold
+  const dlCard = document.querySelector('.dl-card');
+  if (dlCard) mountCover(dlCard, 'dlcard', 64, 48);
+  document.querySelectorAll('.step-card').forEach((el, i) => mountCover(el, 'step' + (i + 1), 48, 32));
+  document.querySelectorAll('.feat-card').forEach((el, i) => mountCover(el, 'feat' + (i + 1), 48, 32));
+  const plat = document.querySelector('.plat-strip');
+  if (plat) mountCover(plat, 'platforms', 64, 48);
+
+  const loop = () => {
+    raf = requestAnimationFrame(loop);
+    for (const cover of [...covers]) {
+      if (cover.fading) {
+        cover.mat.opacity = Math.max(0, cover.mat.opacity - 0.06);
+        continue;
+      }
+      const visible = layoutCover(cover);
+      if (visible && cover.ready) {
+        worker.postMessage({ type: 'step', id: cover.id, gx: CFG.gravity[0], gy: CFG.gravity[1], gz: CFG.gravity[2], damping: CFG.damping, iterations: CFG.iterations, subSteps: 1 });
+      }
+    }
+    renderer.render(scene, camera);
+  };
+  loop();
+  started = true;
+  // debug handle (read-only state for verification)
+  window.__pdTear = { covers, get workerReady() { return workerReady; } };
+  // Fail-soft: worker never ready → drop the layer, page stays usable.
+  setTimeout(() => { if (!workerReady) removeLayer(); }, 6000);
 } catch (_) {
-  document.getElementById('filmBackdrop')?.remove();
+  removeLayer();
+}
+
+// ---- Tear wipe on page switch ----
+if (glOK && started && typeof window.showPage === 'function') {
+  const origShowPage = window.showPage;
+  window.showPage = (page) => {
+    const active = document.querySelector('.app-page.active');
+    if (!active || active.id === 'page-' + page) { origShowPage(page); return; }
+    const wipeHost = document.createElement('div');
+    wipeHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;';
+    document.body.appendChild(wipeHost);
+    const cover = mountCover(wipeHost, 'wipe-' + Date.now(), 80, 60, {
+      hint: '', scripted: true,
+      onTorn: () => { origShowPage(page); wipeHost.remove(); },
+    });
+    if (!cover) { origShowPage(page); return; }
+    // safety: if the tear never crosses the threshold, switch anyway
+    setTimeout(() => { if (!cover.torn) { tearCover(cover); } }, 1100);
+  };
 }
 
 // ---- Scroll reveal (film chapters) ----
